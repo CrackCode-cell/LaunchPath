@@ -1,12 +1,16 @@
 package com.launchpath.opportunity;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
+@Validated
 @RequestMapping("/api/v1/opportunities")
 public class OpportunityController {
 
@@ -17,8 +21,14 @@ public class OpportunityController {
     }
 
     @GetMapping
-    public List<OpportunityResponse> findAll() {
-        return service.findAll();
+    public Page<OpportunityResponse> findAll(
+            @RequestParam(defaultValue = "0")
+            @Min(0) int page,
+
+            @RequestParam(defaultValue = "10")
+            @Min(1) @Max(50) int size) {
+
+        return service.findAll(page, size);
     }
 
     @GetMapping("/{id}")
