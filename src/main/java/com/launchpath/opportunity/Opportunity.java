@@ -1,6 +1,7 @@
 package com.launchpath.opportunity;
 
 import jakarta.persistence.*;
+
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -42,6 +43,26 @@ public class Opportunity {
     private LocalDate deadline;
 
     protected Opportunity() {
+    }
+
+    public Opportunity(
+            String title,
+            String description,
+            String field,
+            OpportunityType opportunityType,
+            WorkMode workMode,
+            String organizationName,
+            String applicationUrl,
+            LocalDate deadline
+    ) {
+        this.title = title;
+        this.description = description;
+        this.field = field;
+        this.opportunityType = opportunityType;
+        this.workMode = workMode;
+        this.organizationName = organizationName;
+        this.applicationUrl = applicationUrl;
+        this.deadline = deadline;
     }
 
     public UUID getId() {

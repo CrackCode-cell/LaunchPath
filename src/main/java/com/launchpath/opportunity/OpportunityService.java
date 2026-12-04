@@ -1,7 +1,12 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.opportunity.dto.CreateOpportunityRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.UUID;
 
 @Service
@@ -13,18 +18,39 @@ public class OpportunityService {
         this.repository = repository;
     }
 
-    public List<OpportunityResponse> findAll() {
-        return repository.findAll()
-                .stream()
-                .map(OpportunityResponse::from)
-                .toList();
+    public Page<OpportunityResponse> findAll(int page, int size) {
+        return repository.findAll(
+                PageRequest.of(
+                        page,
+                        size,
+                        Sort.by("title").ascending()
+                )
+        ).map(OpportunityResponse::from);
     }
 
     public OpportunityResponse findById(UUID id) {
-
         Opportunity opportunity = repository.findById(id)
                 .orElseThrow(() -> new OpportunityNotFoundException(id));
 
         return OpportunityResponse.from(opportunity);
+    }
+
+    @Transactional
+    public OpportunityResponse create(CreateOpportunityRequest request) {
+
+        Opportunity opportunity = new Opportunity(
+                request.title(),
+                request.description(),
+                request.field(),
+                request.opportunityType(),
+                request.workMode(),
+                request.organizationName(),
+                request.applicationUrl(),
+                request.deadline()
+        );
+
+        Opportunity savedOpportunity = repository.save(opportunity);
+
+        return OpportunityResponse.from(savedOpportunity);
     }
 }

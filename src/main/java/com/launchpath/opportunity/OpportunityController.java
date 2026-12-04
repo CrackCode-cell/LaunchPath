@@ -1,5 +1,7 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.opportunity.dto.CreateOpportunityRequest;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
@@ -26,8 +28,8 @@ public class OpportunityController {
             @Min(0) int page,
 
             @RequestParam(defaultValue = "10")
-            @Min(1) @Max(50) int size) {
-
+            @Min(1) @Max(50) int size
+    ) {
         return service.findAll(page, size);
     }
 
@@ -36,11 +38,19 @@ public class OpportunityController {
         return service.findById(id);
     }
 
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public OpportunityResponse create(
+            @Valid @RequestBody CreateOpportunityRequest request
+    ) {
+        return service.create(request);
+    }
+
     @ExceptionHandler(OpportunityNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse handleNotFound(
-            OpportunityNotFoundException exception) {
-
+            OpportunityNotFoundException exception
+    ) {
         return new ErrorResponse(exception.getMessage());
     }
 
