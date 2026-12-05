@@ -1,6 +1,8 @@
 package com.launchpath.opportunity;
 
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
+import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -37,7 +39,6 @@ public class OpportunityService {
 
     @Transactional
     public OpportunityResponse create(CreateOpportunityRequest request) {
-
         Opportunity opportunity = new Opportunity(
                 request.title(),
                 request.description(),
@@ -52,5 +53,37 @@ public class OpportunityService {
         Opportunity savedOpportunity = repository.save(opportunity);
 
         return OpportunityResponse.from(savedOpportunity);
+    }
+
+    @Transactional
+    public OpportunityResponse update(
+            UUID id,
+            UpdateOpportunityRequest request) {
+
+        Opportunity opportunity = repository.findById(id)
+                .orElseThrow(() -> new OpportunityNotFoundException(id));
+
+        opportunity.updateDetails(
+                request.title(),
+                request.description(),
+                request.field(),
+                request.opportunityType(),
+                request.workMode(),
+                request.organizationName(),
+                request.applicationUrl(),
+                request.deadline()
+        );
+
+        Opportunity updatedOpportunity = repository.save(opportunity);
+
+        return OpportunityResponse.from(updatedOpportunity);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        Opportunity opportunity = repository.findById(id)
+                .orElseThrow(() -> new OpportunityNotFoundException(id));
+
+        repository.delete(opportunity);
     }
 }

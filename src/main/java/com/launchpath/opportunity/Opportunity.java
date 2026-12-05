@@ -104,4 +104,25 @@ public class Opportunity {
     public LocalDate getDeadline() {
         return deadline;
     }
+
+    public void updateDetails(
+            String title,
+            String description,
+            String field,
+            OpportunityType opportunityType,
+            WorkMode workMode,
+            String organizationName,
+            String applicationUrl,
+            LocalDate deadline) {
+
+        this.title = title;
+        this.description = description;
+        this.field = field;
+        this.opportunityType = opportunityType;
+        this.workMode = workMode;
+        this.organizationName = organizationName;
+        this.applicationUrl = applicationUrl;
+        this.deadline = deadline;
+    }
+
 }

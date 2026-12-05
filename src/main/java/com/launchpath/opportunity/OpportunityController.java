@@ -1,9 +1,12 @@
 package com.launchpath.opportunity;
 
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
+import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -28,8 +31,8 @@ public class OpportunityController {
             @Min(0) int page,
 
             @RequestParam(defaultValue = "10")
-            @Min(1) @Max(50) int size
-    ) {
+            @Min(1) @Max(50) int size) {
+
         return service.findAll(page, size);
     }
 
@@ -41,19 +44,22 @@ public class OpportunityController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OpportunityResponse create(
-            @Valid @RequestBody CreateOpportunityRequest request
-    ) {
+            @Valid @RequestBody CreateOpportunityRequest request) {
+
         return service.create(request);
     }
 
-    @ExceptionHandler(OpportunityNotFoundException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public ErrorResponse handleNotFound(
-            OpportunityNotFoundException exception
-    ) {
-        return new ErrorResponse(exception.getMessage());
+    @PutMapping("/{id}")
+    public OpportunityResponse update(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateOpportunityRequest request) {
+
+        return service.update(id, request);
     }
 
-    public record ErrorResponse(String message) {
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id) {
+        service.delete(id);
     }
 }
