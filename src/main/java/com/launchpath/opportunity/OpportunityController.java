@@ -1,5 +1,6 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.common.PageResponse;
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 
@@ -7,7 +8,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +26,7 @@ public class OpportunityController {
     }
 
     @GetMapping
-    public Page<OpportunityResponse> findAll(
+    public PageResponse<OpportunityResponse> findAll(
             @RequestParam(defaultValue = "0")
             @Min(0) int page,
 

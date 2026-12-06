@@ -1,5 +1,6 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.common.PageResponse;
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 
@@ -20,14 +21,17 @@ public class OpportunityService {
         this.repository = repository;
     }
 
-    public Page<OpportunityResponse> findAll(int page, int size) {
-        return repository.findAll(
+    public PageResponse<OpportunityResponse> findAll(int page, int size) {
+
+        Page<OpportunityResponse> opportunities = repository.findAll(
                 PageRequest.of(
                         page,
                         size,
                         Sort.by("title").ascending()
                 )
         ).map(OpportunityResponse::from);
+
+        return PageResponse.from(opportunities);
     }
 
     public OpportunityResponse findById(UUID id) {
@@ -74,9 +78,7 @@ public class OpportunityService {
                 request.deadline()
         );
 
-        Opportunity updatedOpportunity = repository.save(opportunity);
-
-        return OpportunityResponse.from(updatedOpportunity);
+        return OpportunityResponse.from(opportunity);
     }
 
     @Transactional

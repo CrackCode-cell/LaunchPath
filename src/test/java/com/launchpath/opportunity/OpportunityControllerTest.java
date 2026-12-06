@@ -1,16 +1,16 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.common.PageResponse;
 import com.launchpath.exception.GlobalExceptionHandler;
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 
 import org.junit.jupiter.api.Test;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,6 +21,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -54,27 +55,36 @@ class OpportunityControllerTest {
 
     @Test
     void findAllReturnsOpportunities() throws Exception {
+
         var response = sampleResponse();
 
-        var page = new PageImpl<>(
+        var pageResponse = new PageResponse<>(
                 List.of(response),
-                PageRequest.of(0, 10),
-                1
+                0,
+                10,
+                1,
+                1,
+                true
         );
 
-        when(service.findAll(0, 10)).thenReturn(page);
+        when(service.findAll(0, 10)).thenReturn(pageResponse);
 
         mockMvc.perform(get("/api/v1/opportunities"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].title")
                         .value("Software Engineering Intern"))
-                .andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.last").value(true));
 
         verify(service).findAll(0, 10);
     }
 
     @Test
     void findByIdReturnsOpportunity() throws Exception {
+
         when(service.findById(opportunityId))
                 .thenReturn(sampleResponse());
 
@@ -89,6 +99,7 @@ class OpportunityControllerTest {
     @Test
     void findByIdReturns404WhenOpportunityDoesNotExist()
             throws Exception {
+
         when(service.findById(opportunityId))
                 .thenThrow(new OpportunityNotFoundException(opportunityId));
 
@@ -100,6 +111,7 @@ class OpportunityControllerTest {
     @Test
     void createReturns201WhenOpportunityIsCreated()
             throws Exception {
+
         when(service.create(any(CreateOpportunityRequest.class)))
                 .thenReturn(sampleResponse());
 
@@ -126,6 +138,7 @@ class OpportunityControllerTest {
 
     @Test
     void updateReturnsUpdatedOpportunity() throws Exception {
+
         when(service.update(
                 org.mockito.ArgumentMatchers.eq(opportunityId),
                 any(UpdateOpportunityRequest.class)
@@ -155,6 +168,7 @@ class OpportunityControllerTest {
     @Test
     void deleteReturns204WhenOpportunityIsDeleted()
             throws Exception {
+
         mockMvc.perform(delete(
                         "/api/v1/opportunities/" + opportunityId))
                 .andExpect(status().isNoContent());
@@ -165,6 +179,7 @@ class OpportunityControllerTest {
     @Test
     void createReturns400WhenRequestValidationFails()
             throws Exception {
+
         String invalidRequest = """
                 {
                     "title": "",
@@ -189,13 +204,16 @@ class OpportunityControllerTest {
 
     @Test
     void findAllReturns400WhenPageIsNegative() throws Exception {
+
         mockMvc.perform(get("/api/v1/opportunities")
                         .param("page", "-1"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void findAllReturns400WhenPageSizeExceedsMaximum() throws Exception {
+    void findAllReturns400WhenPageSizeExceedsMaximum()
+            throws Exception {
+
         mockMvc.perform(get("/api/v1/opportunities")
                         .param("size", "100"))
                 .andExpect(status().isBadRequest());
@@ -203,12 +221,15 @@ class OpportunityControllerTest {
 
     @Test
     void findByIdReturns400WhenUuidIsInvalid() throws Exception {
+
         mockMvc.perform(get("/api/v1/opportunities/not-a-valid-uuid"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void createReturns400WhenRequestBodyIsMissing() throws Exception {
+    void createReturns400WhenRequestBodyIsMissing()
+            throws Exception {
+
         mockMvc.perform(post("/api/v1/opportunities")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
@@ -216,7 +237,9 @@ class OpportunityControllerTest {
     }
 
     @Test
-    void createReturns400WhenOpportunityTypeIsInvalid() throws Exception {
+    void createReturns400WhenOpportunityTypeIsInvalid()
+            throws Exception {
+
         String invalidRequest = """
                 {
                     "title": "Software Engineering Intern",

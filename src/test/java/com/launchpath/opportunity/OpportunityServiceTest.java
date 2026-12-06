@@ -1,5 +1,6 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.common.PageResponse;
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 
@@ -26,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class OpportunityServiceTest {
@@ -136,9 +138,6 @@ class OpportunityServiceTest {
         when(repository.findById(opportunityId))
                 .thenReturn(Optional.of(existingOpportunity));
 
-        when(repository.save(existingOpportunity))
-                .thenReturn(existingOpportunity);
-
         OpportunityResponse response =
                 service.update(opportunityId, request);
 
@@ -148,7 +147,7 @@ class OpportunityServiceTest {
         assertEquals(WorkMode.HYBRID, response.workMode());
 
         verify(repository).findById(opportunityId);
-        verify(repository).save(existingOpportunity);
+        verify(repository, never()).save(any(Opportunity.class));
     }
 
     @Test
@@ -193,7 +192,6 @@ class OpportunityServiceTest {
     @Test
     void findAllReturnsPaginatedOpportunities() {
 
-        // Arrange
         Opportunity first = org.mockito.Mockito.mock(Opportunity.class);
         Opportunity second = org.mockito.Mockito.mock(Opportunity.class);
 
@@ -207,13 +205,17 @@ class OpportunityServiceTest {
         when(repository.findAll(any(PageRequest.class)))
                 .thenReturn(opportunityPage);
 
-        // Act
-        Page<OpportunityResponse> response = service.findAll(0, 2);
+        PageResponse<OpportunityResponse> response =
+                service.findAll(0, 2);
 
-        // Assert
-        assertEquals(2, response.getTotalElements());
-        assertEquals("Backend Intern", response.getContent().get(0).title());
-        assertEquals("Software Intern", response.getContent().get(1).title());
+        assertEquals(2, response.totalElements());
+        assertEquals(1, response.totalPages());
+        assertEquals(0, response.page());
+        assertEquals(2, response.size());
+        assertEquals(true, response.last());
+
+        assertEquals("Backend Intern", response.content().get(0).title());
+        assertEquals("Software Intern", response.content().get(1).title());
 
         verify(repository).findAll(
                 PageRequest.of(0, 2, Sort.by("title").ascending())
