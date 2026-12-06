@@ -186,4 +186,54 @@ class OpportunityControllerTest {
                         .value("Request validation failed"))
                 .andExpect(jsonPath("$.validationErrors.title").exists());
     }
+
+    @Test
+    void findAllReturns400WhenPageIsNegative() throws Exception {
+        mockMvc.perform(get("/api/v1/opportunities")
+                        .param("page", "-1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void findAllReturns400WhenPageSizeExceedsMaximum() throws Exception {
+        mockMvc.perform(get("/api/v1/opportunities")
+                        .param("size", "100"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void findByIdReturns400WhenUuidIsInvalid() throws Exception {
+        mockMvc.perform(get("/api/v1/opportunities/not-a-valid-uuid"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createReturns400WhenRequestBodyIsMissing() throws Exception {
+        mockMvc.perform(post("/api/v1/opportunities")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void createReturns400WhenOpportunityTypeIsInvalid() throws Exception {
+        String invalidRequest = """
+                {
+                    "title": "Software Engineering Intern",
+                    "description": "Backend development.",
+                    "field": "Computer Science",
+                    "opportunityType": "INVALID_TYPE",
+                    "workMode": "HYBRID",
+                    "organizationName": "LaunchPath Test Company",
+                    "applicationUrl": "https://example.com",
+                    "deadline": "2027-03-15"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/opportunities")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidRequest))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
 }
