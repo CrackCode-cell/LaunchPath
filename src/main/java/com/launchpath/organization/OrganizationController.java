@@ -4,11 +4,10 @@ import com.launchpath.common.PageResponse;
 import com.launchpath.opportunity.OpportunityResponse;
 import com.launchpath.opportunity.OpportunityService;
 import com.launchpath.organization.dto.CreateOrganizationRequest;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-
+import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -42,11 +41,18 @@ public class OrganizationController {
     public PageResponse<OrganizationResponse> findAll(
             @RequestParam(defaultValue = "0")
             @Min(0) int page,
-
             @RequestParam(defaultValue = "10")
-            @Min(1) @Max(50) int size) {
+            @Min(1) @Max(50) int size,
+            @RequestParam(defaultValue = "name")
+            @Pattern(regexp = "name") String sortBy,
+            @RequestParam(defaultValue = "asc")
+            @Pattern(regexp = "(?i)(asc|desc)") String direction) {
 
-        return service.findAll(page, size);
+        if ("name".equals(sortBy) && "asc".equalsIgnoreCase(direction)) {
+            return service.findAll(page, size);
+        }
+
+        return service.findAll(page, size, sortBy, direction);
     }
 
     @GetMapping("/{id}")

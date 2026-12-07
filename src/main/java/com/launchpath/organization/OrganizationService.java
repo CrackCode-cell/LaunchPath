@@ -2,12 +2,11 @@ package com.launchpath.organization;
 
 import com.launchpath.common.PageResponse;
 import com.launchpath.organization.dto.CreateOrganizationRequest;
-
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -28,13 +27,38 @@ public class OrganizationService {
         );
 
         Organization savedOrganization = repository.save(organization);
+
         return OrganizationResponse.from(savedOrganization);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<OrganizationResponse> findAll(int page, int size) {
+        return findAll(page, size, "name", "asc");
+    }
 
-        var organizations = repository.findAll(PageRequest.of(page, size))
+    @Transactional(readOnly = true)
+    public PageResponse<OrganizationResponse> findAll(
+            int page,
+            int size,
+            String sortBy,
+            String direction) {
+
+        if (!"name".equals(sortBy)) {
+            throw new IllegalArgumentException(
+                    "sortBy must be name"
+            );
+        }
+
+        Sort.Direction sortDirection =
+                Sort.Direction.fromString(direction);
+
+        var organizations = repository.findAll(
+                        PageRequest.of(
+                                page,
+                                size,
+                                Sort.by(sortDirection, sortBy)
+                        )
+                )
                 .map(OrganizationResponse::from);
 
         return PageResponse.from(organizations);

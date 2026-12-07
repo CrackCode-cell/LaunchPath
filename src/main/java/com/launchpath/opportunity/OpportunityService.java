@@ -6,7 +6,6 @@ import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 import com.launchpath.organization.Organization;
 import com.launchpath.organization.OrganizationNotFoundException;
 import com.launchpath.organization.OrganizationRepository;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -26,7 +25,6 @@ public class OpportunityService {
     public OpportunityService(
             OpportunityRepository repository,
             OrganizationRepository organizationRepository) {
-
         this.repository = repository;
         this.organizationRepository = organizationRepository;
     }
@@ -39,10 +37,40 @@ public class OpportunityService {
             WorkMode workMode,
             AvailabilityStatus availabilityStatus) {
 
+        return findAll(
+                page,
+                size,
+                opportunityType,
+                workMode,
+                availabilityStatus,
+                "title",
+                "asc"
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OpportunityResponse> findAll(
+            int page,
+            int size,
+            OpportunityType opportunityType,
+            WorkMode workMode,
+            AvailabilityStatus availabilityStatus,
+            String sortBy,
+            String direction) {
+
+        if (!List.of("title", "deadline").contains(sortBy)) {
+            throw new IllegalArgumentException(
+                    "sortBy must be title or deadline"
+            );
+        }
+
+        Sort.Direction sortDirection =
+                Sort.Direction.fromString(direction);
+
         Pageable pageable = PageRequest.of(
                 page,
                 size,
-                Sort.by("title").ascending()
+                Sort.by(sortDirection, sortBy)
         );
 
         Page<Opportunity> opportunities;
@@ -50,51 +78,36 @@ public class OpportunityService {
         if (opportunityType != null
                 && workMode != null
                 && availabilityStatus != null) {
-
             opportunities =
                     repository.findByOpportunityTypeAndWorkModeAndAvailabilityStatus(
                             opportunityType, workMode, availabilityStatus, pageable
                     );
-
         } else if (opportunityType != null && workMode != null) {
-
             opportunities = repository.findByOpportunityTypeAndWorkMode(
                     opportunityType, workMode, pageable
             );
-
         } else if (opportunityType != null && availabilityStatus != null) {
-
             opportunities =
                     repository.findByOpportunityTypeAndAvailabilityStatus(
                             opportunityType, availabilityStatus, pageable
                     );
-
         } else if (workMode != null && availabilityStatus != null) {
-
             opportunities = repository.findByWorkModeAndAvailabilityStatus(
                     workMode, availabilityStatus, pageable
             );
-
         } else if (opportunityType != null) {
-
             opportunities = repository.findByOpportunityType(
                     opportunityType, pageable
             );
-
         } else if (workMode != null) {
-
             opportunities = repository.findByWorkMode(
                     workMode, pageable
             );
-
         } else if (availabilityStatus != null) {
-
             opportunities = repository.findByAvailabilityStatus(
                     availabilityStatus, pageable
             );
-
         } else {
-
             opportunities = repository.findAll(pageable);
         }
 
@@ -106,7 +119,6 @@ public class OpportunityService {
 
     @Transactional(readOnly = true)
     public OpportunityResponse findById(UUID id) {
-
         Opportunity opportunity = repository.findById(id)
                 .orElseThrow(() -> new OpportunityNotFoundException(id));
 
@@ -115,7 +127,6 @@ public class OpportunityService {
 
     @Transactional(readOnly = true)
     public List<OpportunityResponse> findByOrganizationId(UUID organizationId) {
-
         organizationRepository.findById(organizationId)
                 .orElseThrow(() ->
                         new OrganizationNotFoundException(organizationId)
@@ -129,7 +140,6 @@ public class OpportunityService {
 
     @Transactional
     public OpportunityResponse create(CreateOpportunityRequest request) {
-
         Organization organization = organizationRepository.findById(
                 request.organizationId()
         ).orElseThrow(() ->
@@ -186,7 +196,6 @@ public class OpportunityService {
 
     @Transactional
     public void delete(UUID id) {
-
         Opportunity opportunity = repository.findById(id)
                 .orElseThrow(() -> new OpportunityNotFoundException(id));
 
