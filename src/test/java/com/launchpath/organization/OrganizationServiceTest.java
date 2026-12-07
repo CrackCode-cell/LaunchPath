@@ -1,11 +1,16 @@
 package com.launchpath.organization;
 
+import com.launchpath.common.PageResponse;
 import com.launchpath.organization.dto.CreateOrganizationRequest;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +31,6 @@ class OrganizationServiceTest {
 
     @Test
     void createSavesOrganizationSuccessfully() {
-
         CreateOrganizationRequest request =
                 new CreateOrganizationRequest(
                         "LaunchPath Test Company",
@@ -47,8 +51,7 @@ class OrganizationServiceTest {
     }
 
     @Test
-    void findAllReturnsOrganizations() {
-
+    void findAllReturnsPaginatedOrganizations() {
         Organization first = new Organization(
                 "Company One",
                 "https://one.com",
@@ -61,22 +64,33 @@ class OrganizationServiceTest {
                 "Second organization"
         );
 
-        when(repository.findAll()).thenReturn(List.of(first, second));
+        Page<Organization> organizationPage = new PageImpl<>(
+                List.of(first, second),
+                PageRequest.of(0, 10),
+                2
+        );
 
-        List<OrganizationResponse> responses = service.findAll();
+        when(repository.findAll(any(PageRequest.class)))
+                .thenReturn(organizationPage);
 
-        assertEquals(2, responses.size());
-        assertEquals("Company One", responses.get(0).name());
-        assertEquals("Company Two", responses.get(1).name());
+        PageResponse<OrganizationResponse> response =
+                service.findAll(0, 10);
 
-        verify(repository).findAll();
+        assertEquals(2, response.content().size());
+        assertEquals("Company One", response.content().get(0).name());
+        assertEquals("Company Two", response.content().get(1).name());
+        assertEquals(0, response.page());
+        assertEquals(10, response.size());
+        assertEquals(2, response.totalElements());
+        assertEquals(1, response.totalPages());
+        assertTrue(response.last());
+
+        verify(repository).findAll(any(PageRequest.class));
     }
 
     @Test
     void findByIdReturnsOrganization() {
-
         UUID id = UUID.randomUUID();
-
         Organization organization = mock(Organization.class);
 
         when(repository.findById(id)).thenReturn(Optional.of(organization));
@@ -95,7 +109,6 @@ class OrganizationServiceTest {
 
     @Test
     void findByIdThrowsWhenOrganizationDoesNotExist() {
-
         UUID id = UUID.randomUUID();
 
         when(repository.findById(id)).thenReturn(Optional.empty());

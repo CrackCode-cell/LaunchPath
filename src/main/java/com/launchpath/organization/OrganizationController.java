@@ -1,18 +1,23 @@
 package com.launchpath.organization;
 
+import com.launchpath.common.PageResponse;
 import com.launchpath.opportunity.OpportunityResponse;
 import com.launchpath.opportunity.OpportunityService;
 import com.launchpath.organization.dto.CreateOrganizationRequest;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
 @RestController
+@Validated
 @RequestMapping("/api/v1/organizations")
 public class OrganizationController {
 
@@ -22,7 +27,6 @@ public class OrganizationController {
     public OrganizationController(
             OrganizationService service,
             OpportunityService opportunityService) {
-
         this.service = service;
         this.opportunityService = opportunityService;
     }
@@ -31,26 +35,28 @@ public class OrganizationController {
     @ResponseStatus(HttpStatus.CREATED)
     public OrganizationResponse create(
             @Valid @RequestBody CreateOrganizationRequest request) {
-
         return service.create(request);
     }
 
     @GetMapping
-    public List<OrganizationResponse> findAll() {
+    public PageResponse<OrganizationResponse> findAll(
+            @RequestParam(defaultValue = "0")
+            @Min(0) int page,
 
-        return service.findAll();
+            @RequestParam(defaultValue = "10")
+            @Min(1) @Max(50) int size) {
+
+        return service.findAll(page, size);
     }
 
     @GetMapping("/{id}")
     public OrganizationResponse findById(@PathVariable UUID id) {
-
         return service.findById(id);
     }
 
     @GetMapping("/{organizationId}/opportunities")
     public List<OpportunityResponse> findOpportunities(
             @PathVariable UUID organizationId) {
-
         return opportunityService.findByOrganizationId(organizationId);
     }
 }

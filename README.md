@@ -135,33 +135,28 @@ GET /api/v1/opportunities?page=0&size=10&opportunityType=INTERNSHIP&workMode=REM
   "deadline": "2027-06-01"
 }
 ```
-
 ### Organization Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/organizations` | Create an organization |
-| GET | `/organizations` | Retrieve all organizations |
+| GET | `/organizations` | Retrieve organizations with pagination |
 | GET | `/organizations/{id}` | Retrieve an organization |
 | GET | `/organizations/{organizationId}/opportunities` | Retrieve an organization's opportunities |
 
-#### Create Organization Example
+#### Organization Pagination
 
-```json
-{
-  "name": "Example Technology Company",
-  "website": "https://example.com",
-  "description": "A technology organization."
-}
-```
+The organization listing endpoint supports:
 
-#### Retrieve Organization Opportunities
+| Parameter | Description | Default | Constraints |
+|---|---|---|---|
+| `page` | Page number (zero-based) | `0` | Minimum: 0 |
+| `size` | Number of organizations per page | `10` | 1–50 |
+
+Example:
 
 ```text
-GET /api/v1/organizations/{organizationId}/opportunities
-```
-
-Returns the opportunities associated with that organization.
+GET /api/v1/organizations?page=0&size=5
 
 ## Running the Project
 

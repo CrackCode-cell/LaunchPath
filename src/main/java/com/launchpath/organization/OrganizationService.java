@@ -1,6 +1,9 @@
 package com.launchpath.organization;
 
+import com.launchpath.common.PageResponse;
 import com.launchpath.organization.dto.CreateOrganizationRequest;
+
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +21,6 @@ public class OrganizationService {
 
     @Transactional
     public OrganizationResponse create(CreateOrganizationRequest request) {
-
         Organization organization = new Organization(
                 request.name(),
                 request.website(),
@@ -26,22 +28,20 @@ public class OrganizationService {
         );
 
         Organization savedOrganization = repository.save(organization);
-
         return OrganizationResponse.from(savedOrganization);
     }
 
     @Transactional(readOnly = true)
-    public List<OrganizationResponse> findAll() {
+    public PageResponse<OrganizationResponse> findAll(int page, int size) {
 
-        return repository.findAll()
-                .stream()
-                .map(OrganizationResponse::from)
-                .toList();
+        var organizations = repository.findAll(PageRequest.of(page, size))
+                .map(OrganizationResponse::from);
+
+        return PageResponse.from(organizations);
     }
 
     @Transactional(readOnly = true)
     public OrganizationResponse findById(UUID id) {
-
         Organization organization = repository.findById(id)
                 .orElseThrow(() ->
                         new OrganizationNotFoundException(id)
