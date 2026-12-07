@@ -18,109 +18,68 @@
 
 `GET /api/v1/opportunities`
 
-Query parameters:
+### Query Parameters
 
-- `page`: Page number, starting at 0. Defaults to 0.
-- `size`: Number of results per page, between 1 and 50. Defaults to 10.
+| Parameter | Description | Default |
+|---|---|---|
+| `page` | Page number, starting at 0 | 0 |
+| `size` | Results per page, between 1 and 50 | 10 |
+| `opportunityType` | Filter by opportunity type | None |
+| `workMode` | Filter by work arrangement | None |
+| `availabilityStatus` | Filter by availability | None |
 
 Results are sorted alphabetically by title.
 
-Example request:
+### Supported Filter Values
 
-`GET /api/v1/opportunities?page=0&size=10`
+**Opportunity Type**
+- `INTERNSHIP`
+- `RESEARCH`
+- `FELLOWSHIP`
+- `PROGRAM`
+- `OTHER`
 
-Example response:
+**Work Mode**
+- `REMOTE`
+- `HYBRID`
+- `ON_SITE`
+- `UNKNOWN`
 
-```json
-{
-  "content": [
-    {
-      "id": "783d78ee-50b9-4b38-b938-fc66360eaa07",
-      "title": "Software Engineering Intern",
-      "description": "An early-career software engineering opportunity.",
-      "field": "Software Engineering",
-      "opportunityType": "INTERNSHIP",
-      "workMode": "HYBRID",
-      "availabilityStatus": "UNKNOWN",
-      "organizationName": "Example Organization",
-      "applicationUrl": "https://example.com/apply",
-      "deadline": "2027-03-15"
-    }
-  ],
-  "page": 0,
-  "size": 10,
-  "totalElements": 1,
-  "totalPages": 1,
-  "last": true
-}
-```
+**Availability Status**
+- `OPEN`
+- `CLOSED`
+- `EXPIRED`
+- `UNKNOWN`
 
-Pagination metadata:
+### Combining Filters
 
-- `content`: Opportunities on the current page.
-- `page`: Current page number.
-- `size`: Requested page size.
-- `totalElements`: Total number of opportunities.
-- `totalPages`: Total number of available pages.
-- `last`: Whether this is the final page.
+Multiple filters can be supplied in the same request.
 
-## 2. Retrieve One Opportunity
+Combined filters use **AND logic**. An opportunity must match every supplied filter to appear in the results.
 
-`GET /api/v1/opportunities/{id}`
+Examples:
 
-The ID must be a valid UUID.
+Filter by opportunity type:
 
-Returns the requested opportunity.
+`GET /api/v1/opportunities?opportunityType=INTERNSHIP`
 
-## 3. Create an Opportunity
+Filter by work mode:
 
-`POST /api/v1/opportunities`
+`GET /api/v1/opportunities?workMode=REMOTE`
 
-Example request:
+Filter by availability:
 
-```json
-{
-  "title": "Software Engineering Intern",
-  "description": "An early-career software engineering opportunity.",
-  "field": "Software Engineering",
-  "opportunityType": "INTERNSHIP",
-  "workMode": "HYBRID",
-  "organizationName": "Example Organization",
-  "applicationUrl": "https://example.com/apply",
-  "deadline": "2027-03-15"
-}
-```
+`GET /api/v1/opportunities?availabilityStatus=OPEN`
 
-Returns the created opportunity with HTTP 201.
+Combine two filters:
 
-## 4. Update an Opportunity
+`GET /api/v1/opportunities?opportunityType=INTERNSHIP&workMode=HYBRID`
 
-`PUT /api/v1/opportunities/{id}`
+Combine all three filters:
 
-Accepts opportunity details in the same format as the creation request.
+`GET /api/v1/opportunities?opportunityType=INTERNSHIP&workMode=HYBRID&availabilityStatus=OPEN`
 
-Returns the updated opportunity.
+### Example cURL Request
 
-## 5. Delete an Opportunity
-
-`DELETE /api/v1/opportunities/{id}`
-
-The existing opportunity is removed if found.
-
-Returns HTTP 204 when successful.
-
-## HTTP Status Codes
-
-| Status | Meaning |
-|---|---|
-| 200 | Successful request |
-| 201 | Opportunity created |
-| 204 | Opportunity deleted |
-| 400 | Invalid request or validation error |
-| 404 | Opportunity not found |
-
-## Current Scope
-
-This API focuses on opportunity management.
-
-Student profiles, organization management, authentication, eligibility matching, and frontend integration are future development areas.
+```bash
+curl "http://localhost:8080/api/v1/opportunities?opportunityType=INTERNSHIP&workMode=HYBRID&availabilityStatus=UNKNOWN"

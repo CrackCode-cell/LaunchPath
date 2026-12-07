@@ -6,6 +6,7 @@ import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,17 +22,93 @@ public class OpportunityService {
         this.repository = repository;
     }
 
-    public PageResponse<OpportunityResponse> findAll(int page, int size) {
+    @Transactional(readOnly = true)
+    public PageResponse<OpportunityResponse> findAll(
+            int page,
+            int size,
+            OpportunityType opportunityType,
+            WorkMode workMode,
+            AvailabilityStatus availabilityStatus) {
 
-        Page<OpportunityResponse> opportunities = repository.findAll(
-                PageRequest.of(
-                        page,
-                        size,
-                        Sort.by("title").ascending()
-                )
-        ).map(OpportunityResponse::from);
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("title").ascending()
+        );
 
-        return PageResponse.from(opportunities);
+        Page<Opportunity> opportunities;
+
+        // All three filters
+        if (opportunityType != null
+                && workMode != null
+                && availabilityStatus != null) {
+
+            opportunities =
+                    repository.findByOpportunityTypeAndWorkModeAndAvailabilityStatus(
+                            opportunityType,
+                            workMode,
+                            availabilityStatus,
+                            pageable
+                    );
+
+        // Two filters
+        } else if (opportunityType != null && workMode != null) {
+
+            opportunities = repository.findByOpportunityTypeAndWorkMode(
+                    opportunityType,
+                    workMode,
+                    pageable
+            );
+
+        } else if (opportunityType != null
+                && availabilityStatus != null) {
+
+            opportunities =
+                    repository.findByOpportunityTypeAndAvailabilityStatus(
+                            opportunityType,
+                            availabilityStatus,
+                            pageable
+                    );
+
+        } else if (workMode != null && availabilityStatus != null) {
+
+            opportunities = repository.findByWorkModeAndAvailabilityStatus(
+                    workMode,
+                    availabilityStatus,
+                    pageable
+            );
+
+        // Individual filters
+        } else if (opportunityType != null) {
+
+            opportunities = repository.findByOpportunityType(
+                    opportunityType,
+                    pageable
+            );
+
+        } else if (workMode != null) {
+
+            opportunities = repository.findByWorkMode(
+                    workMode,
+                    pageable
+            );
+
+        } else if (availabilityStatus != null) {
+
+            opportunities = repository.findByAvailabilityStatus(
+                    availabilityStatus,
+                    pageable
+            );
+
+        } else {
+
+            opportunities = repository.findAll(pageable);
+        }
+
+        Page<OpportunityResponse> responsePage =
+                opportunities.map(OpportunityResponse::from);
+
+        return PageResponse.from(responsePage);
     }
 
     public OpportunityResponse findById(UUID id) {

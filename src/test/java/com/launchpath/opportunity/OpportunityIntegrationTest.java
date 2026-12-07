@@ -123,4 +123,72 @@ class OpportunityIntegrationTest {
 
         assertFalse(repository.existsById(id));
     }
+
+    @Test
+    void combinedFiltersReturnOnlyMatchingOpportunitiesFromDatabase() {
+        // Create an internship that is hybrid.
+        service.create(createRequest());
+
+        // Create a research opportunity that is remote.
+        CreateOpportunityRequest researchRequest =
+                new CreateOpportunityRequest(
+                        "Remote Research Opportunity",
+                        "Researching software systems.",
+                        "Computer Science",
+                        OpportunityType.RESEARCH,
+                        WorkMode.REMOTE,
+                        "Research Test Organization",
+                        "https://example.com/research",
+                        LocalDate.of(2027, 8, 15)
+                );
+
+        service.create(researchRequest);
+
+        // Find internships that are hybrid and have UNKNOWN availability.
+        var internshipResults = service.findAll(
+                0,
+                10,
+                OpportunityType.INTERNSHIP,
+                WorkMode.HYBRID,
+                AvailabilityStatus.UNKNOWN
+        );
+
+        assertEquals(1, internshipResults.totalElements());
+        assertEquals(
+                "Integration Test Intern",
+                internshipResults.content().get(0).title()
+        );
+
+        // Find research opportunities that are remote and have UNKNOWN availability.
+        var researchResults = service.findAll(
+                0,
+                10,
+                OpportunityType.RESEARCH,
+                WorkMode.REMOTE,
+                AvailabilityStatus.UNKNOWN
+        );
+
+        assertEquals(1, researchResults.totalElements());
+        assertEquals(
+                "Remote Research Opportunity",
+                researchResults.content().get(0).title()
+        );
+    }
+
+    @Test
+    void combinedFiltersReturnEmptyResultsWhenNoOpportunityMatches() {
+        service.create(createRequest());
+
+        var results = service.findAll(
+                0,
+                10,
+                OpportunityType.INTERNSHIP,
+                WorkMode.REMOTE,
+                AvailabilityStatus.UNKNOWN
+        );
+
+        assertEquals(0, results.totalElements());
+        assertTrue(results.content().isEmpty());
+    }
+
 }

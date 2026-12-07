@@ -31,9 +31,24 @@ public class OpportunityController {
             @Min(0) int page,
 
             @RequestParam(defaultValue = "10")
-            @Min(1) @Max(50) int size) {
+            @Min(1) @Max(50) int size,
 
-        return service.findAll(page, size);
+            @RequestParam(required = false)
+            OpportunityType opportunityType,
+
+            @RequestParam(required = false)
+            WorkMode workMode,
+
+            @RequestParam(required = false)
+            AvailabilityStatus availabilityStatus) {
+
+        return service.findAll(
+                page,
+                size,
+                opportunityType,
+                workMode,
+                availabilityStatus
+        );
     }
 
     @GetMapping("/{id}")
@@ -45,7 +60,6 @@ public class OpportunityController {
     @ResponseStatus(HttpStatus.CREATED)
     public OpportunityResponse create(
             @Valid @RequestBody CreateOpportunityRequest request) {
-
         return service.create(request);
     }
 
@@ -53,7 +67,6 @@ public class OpportunityController {
     public OpportunityResponse update(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateOpportunityRequest request) {
-
         return service.update(id, request);
     }
 

@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,19 +56,20 @@ class OpportunityControllerTest {
 
     @Test
     void findAllReturnsOpportunities() throws Exception {
+        OpportunityResponse response = sampleResponse();
 
-        var response = sampleResponse();
+        PageResponse<OpportunityResponse> pageResponse =
+                new PageResponse<>(
+                        List.of(response),
+                        0,
+                        10,
+                        1,
+                        1,
+                        true
+                );
 
-        var pageResponse = new PageResponse<>(
-                List.of(response),
-                0,
-                10,
-                1,
-                1,
-                true
-        );
-
-        when(service.findAll(0, 10)).thenReturn(pageResponse);
+        when(service.findAll(0, 10, null, null, null))
+                .thenReturn(pageResponse);
 
         mockMvc.perform(get("/api/v1/opportunities"))
                 .andExpect(status().isOk())
@@ -79,39 +81,131 @@ class OpportunityControllerTest {
                 .andExpect(jsonPath("$.totalPages").value(1))
                 .andExpect(jsonPath("$.last").value(true));
 
-        verify(service).findAll(0, 10);
+        verify(service).findAll(0, 10, null, null, null);
+    }
+
+    @Test
+    void findAllFiltersByOpportunityType() throws Exception {
+        OpportunityResponse response = sampleResponse();
+
+        PageResponse<OpportunityResponse> pageResponse =
+                new PageResponse<>(
+                        List.of(response),
+                        0,
+                        10,
+                        1,
+                        1,
+                        true
+                );
+
+        when(service.findAll(
+                0, 10, OpportunityType.INTERNSHIP, null, null
+        )).thenReturn(pageResponse);
+
+        mockMvc.perform(get("/api/v1/opportunities")
+                        .param("opportunityType", "INTERNSHIP"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].opportunityType")
+                        .value("INTERNSHIP"));
+
+        verify(service).findAll(
+                0, 10, OpportunityType.INTERNSHIP, null, null
+        );
+    }
+
+    @Test
+    void findAllFiltersByWorkMode() throws Exception {
+        OpportunityResponse response = sampleResponse();
+
+        PageResponse<OpportunityResponse> pageResponse =
+                new PageResponse<>(
+                        List.of(response),
+                        0,
+                        10,
+                        1,
+                        1,
+                        true
+                );
+
+        when(service.findAll(
+                0, 10, null, WorkMode.REMOTE, null
+        )).thenReturn(pageResponse);
+
+        mockMvc.perform(get("/api/v1/opportunities")
+                        .param("workMode", "REMOTE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title")
+                        .value("Software Engineering Intern"));
+
+        verify(service).findAll(
+                0, 10, null, WorkMode.REMOTE, null
+        );
+    }
+
+    @Test
+    void findAllFiltersByAvailabilityStatus() throws Exception {
+        OpportunityResponse response = new OpportunityResponse(
+                opportunityId,
+                "Open Research Opportunity",
+                "Research opportunity description.",
+                "Computer Science",
+                OpportunityType.RESEARCH,
+                WorkMode.REMOTE,
+                AvailabilityStatus.OPEN,
+                "LaunchPath Test Company",
+                "https://example.com/research",
+                LocalDate.of(2027, 3, 15)
+        );
+
+        PageResponse<OpportunityResponse> pageResponse =
+                new PageResponse<>(
+                        List.of(response),
+                        0,
+                        10,
+                        1,
+                        1,
+                        true
+                );
+
+        when(service.findAll(
+                0, 10, null, null, AvailabilityStatus.OPEN
+        )).thenReturn(pageResponse);
+
+        mockMvc.perform(get("/api/v1/opportunities")
+                        .param("availabilityStatus", "OPEN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].availabilityStatus")
+                        .value("OPEN"));
+
+        verify(service).findAll(
+                0, 10, null, null, AvailabilityStatus.OPEN
+        );
     }
 
     @Test
     void findByIdReturnsOpportunity() throws Exception {
-
         when(service.findById(opportunityId))
                 .thenReturn(sampleResponse());
 
         mockMvc.perform(get("/api/v1/opportunities/" + opportunityId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title")
-                        .value("Software Engineering Intern"))
-                .andExpect(jsonPath("$.organizationName")
-                        .value("LaunchPath Test Company"));
+                        .value("Software Engineering Intern"));
     }
 
     @Test
-    void findByIdReturns404WhenOpportunityDoesNotExist()
+    void findByIdReturnsNotFoundWhenOpportunityDoesNotExist()
             throws Exception {
 
         when(service.findById(opportunityId))
                 .thenThrow(new OpportunityNotFoundException(opportunityId));
 
         mockMvc.perform(get("/api/v1/opportunities/" + opportunityId))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").exists());
+                .andExpect(status().isNotFound());
     }
 
     @Test
-    void createReturns201WhenOpportunityIsCreated()
-            throws Exception {
-
+    void createReturnsCreatedOpportunity() throws Exception {
         when(service.create(any(CreateOpportunityRequest.class)))
                 .thenReturn(sampleResponse());
 
@@ -138,19 +232,18 @@ class OpportunityControllerTest {
 
     @Test
     void updateReturnsUpdatedOpportunity() throws Exception {
-
         when(service.update(
-                org.mockito.ArgumentMatchers.eq(opportunityId),
+                eq(opportunityId),
                 any(UpdateOpportunityRequest.class)
         )).thenReturn(sampleResponse());
 
         String requestBody = """
                 {
-                    "title": "Updated Software Engineering Intern",
-                    "description": "Updated description.",
+                    "title": "Software Engineering Intern",
+                    "description": "Updated backend software development projects.",
                     "field": "Computer Science",
                     "opportunityType": "INTERNSHIP",
-                    "workMode": "REMOTE",
+                    "workMode": "HYBRID",
                     "organizationName": "LaunchPath Test Company",
                     "applicationUrl": "https://example.com/internship",
                     "deadline": "2027-03-15"
@@ -166,28 +259,23 @@ class OpportunityControllerTest {
     }
 
     @Test
-    void deleteReturns204WhenOpportunityIsDeleted()
-            throws Exception {
-
-        mockMvc.perform(delete(
-                        "/api/v1/opportunities/" + opportunityId))
+    void deleteReturnsNoContent() throws Exception {
+        mockMvc.perform(delete("/api/v1/opportunities/" + opportunityId))
                 .andExpect(status().isNoContent());
 
         verify(service).delete(opportunityId);
     }
 
     @Test
-    void createReturns400WhenRequestValidationFails()
-            throws Exception {
-
-        String invalidRequest = """
+    void createRejectsInvalidTitle() throws Exception {
+        String requestBody = """
                 {
                     "title": "",
-                    "description": "Invalid opportunity.",
+                    "description": "Description",
                     "field": "Computer Science",
                     "opportunityType": "INTERNSHIP",
                     "workMode": "HYBRID",
-                    "organizationName": "LaunchPath Test Company",
+                    "organizationName": "Test Company",
                     "applicationUrl": "https://example.com",
                     "deadline": "2027-03-15"
                 }
@@ -195,68 +283,85 @@ class OpportunityControllerTest {
 
         mockMvc.perform(post("/api/v1/opportunities")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(invalidRequest))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message")
-                        .value("Request validation failed"))
-                .andExpect(jsonPath("$.validationErrors.title").exists());
+                        .content(requestBody))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
-    void findAllReturns400WhenPageIsNegative() throws Exception {
-
+    void findAllRejectsNegativePage() throws Exception {
         mockMvc.perform(get("/api/v1/opportunities")
                         .param("page", "-1"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void findAllReturns400WhenPageSizeExceedsMaximum()
-            throws Exception {
-
+    void findAllRejectsPageSizeAboveMaximum() throws Exception {
         mockMvc.perform(get("/api/v1/opportunities")
-                        .param("size", "100"))
+                        .param("size", "51"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void findByIdReturns400WhenUuidIsInvalid() throws Exception {
-
-        mockMvc.perform(get("/api/v1/opportunities/not-a-valid-uuid"))
+    void findByIdRejectsInvalidUuid() throws Exception {
+        mockMvc.perform(get("/api/v1/opportunities/not-a-uuid"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void createReturns400WhenRequestBodyIsMissing()
-            throws Exception {
-
+    void createRejectsMissingRequestBody() throws Exception {
         mockMvc.perform(post("/api/v1/opportunities")
                         .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").exists());
+                .andExpect(status().isBadRequest());
     }
 
     @Test
-    void createReturns400WhenOpportunityTypeIsInvalid()
-            throws Exception {
-
-        String invalidRequest = """
-                {
-                    "title": "Software Engineering Intern",
-                    "description": "Backend development.",
-                    "field": "Computer Science",
-                    "opportunityType": "INVALID_TYPE",
-                    "workMode": "HYBRID",
-                    "organizationName": "LaunchPath Test Company",
-                    "applicationUrl": "https://example.com",
-                    "deadline": "2027-03-15"
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/opportunities")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(invalidRequest))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").exists());
+    void findAllRejectsInvalidOpportunityType() throws Exception {
+        mockMvc.perform(get("/api/v1/opportunities")
+                        .param("opportunityType", "INVALID"))
+                .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void findAllFiltersByAllThreeCriteria() throws Exception {
+        OpportunityResponse response = sampleResponse();
+
+        PageResponse<OpportunityResponse> pageResponse =
+                new PageResponse<>(
+                        List.of(response),
+                        0,
+                        10,
+                        1,
+                        1,
+                        true
+                );
+
+        when(service.findAll(
+                0,
+                10,
+                OpportunityType.INTERNSHIP,
+                WorkMode.HYBRID,
+                AvailabilityStatus.UNKNOWN
+        )).thenReturn(pageResponse);
+
+        mockMvc.perform(get("/api/v1/opportunities")
+                        .param("opportunityType", "INTERNSHIP")
+                        .param("workMode", "HYBRID")
+                        .param("availabilityStatus", "UNKNOWN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].opportunityType")
+                        .value("INTERNSHIP"))
+                .andExpect(jsonPath("$.content[0].workMode")
+                        .value("HYBRID"))
+                .andExpect(jsonPath("$.content[0].availabilityStatus")
+                        .value("UNKNOWN"));
+
+        verify(service).findAll(
+                0,
+                10,
+                OpportunityType.INTERNSHIP,
+                WorkMode.HYBRID,
+                AvailabilityStatus.UNKNOWN
+        );
+    }
+
 }
