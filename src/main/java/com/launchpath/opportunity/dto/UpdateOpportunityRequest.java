@@ -5,9 +5,12 @@ import com.launchpath.opportunity.WorkMode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record UpdateOpportunityRequest(
+
         @NotBlank
         @Size(max = 180)
         String title,
@@ -24,10 +27,12 @@ public record UpdateOpportunityRequest(
         @NotNull
         WorkMode workMode,
 
-        @NotBlank
-        @Size(max = 180)
-        String organizationName,
+        @NotNull
+        UUID organizationId,
 
         String applicationUrl,
+
         LocalDate deadline
-) {}
+
+) {
+}

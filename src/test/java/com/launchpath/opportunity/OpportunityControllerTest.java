@@ -4,9 +4,7 @@ import com.launchpath.common.PageResponse;
 import com.launchpath.exception.GlobalExceptionHandler;
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
-
 import org.junit.jupiter.api.Test;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -22,7 +20,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -38,6 +35,9 @@ class OpportunityControllerTest {
 
     private final UUID opportunityId =
             UUID.fromString("783d78ee-50b9-4b38-b938-fc66360eaa07");
+
+    private final UUID organizationId =
+            UUID.fromString("123d78ee-50b9-4b38-b938-fc66360eaa07");
 
     private OpportunityResponse sampleResponse() {
         return new OpportunityResponse(
@@ -216,7 +216,7 @@ class OpportunityControllerTest {
                     "field": "Computer Science",
                     "opportunityType": "INTERNSHIP",
                     "workMode": "HYBRID",
-                    "organizationName": "LaunchPath Test Company",
+                    "organizationId": "123d78ee-50b9-4b38-b938-fc66360eaa07",
                     "applicationUrl": "https://example.com/internship",
                     "deadline": "2027-03-15"
                 }
@@ -244,7 +244,7 @@ class OpportunityControllerTest {
                     "field": "Computer Science",
                     "opportunityType": "INTERNSHIP",
                     "workMode": "HYBRID",
-                    "organizationName": "LaunchPath Test Company",
+                    "organizationId": "123d78ee-50b9-4b38-b938-fc66360eaa07",
                     "applicationUrl": "https://example.com/internship",
                     "deadline": "2027-03-15"
                 }
@@ -275,7 +275,7 @@ class OpportunityControllerTest {
                     "field": "Computer Science",
                     "opportunityType": "INTERNSHIP",
                     "workMode": "HYBRID",
-                    "organizationName": "Test Company",
+                    "organizationId": "123d78ee-50b9-4b38-b938-fc66360eaa07",
                     "applicationUrl": "https://example.com",
                     "deadline": "2027-03-15"
                 }
@@ -363,5 +363,4 @@ class OpportunityControllerTest {
                 AvailabilityStatus.UNKNOWN
         );
     }
-
 }

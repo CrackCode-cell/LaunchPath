@@ -1,5 +1,6 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.organization.Organization;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -34,8 +35,15 @@ public class Opportunity {
     @Column(name = "availability_status", nullable = false)
     private AvailabilityStatus availabilityStatus = AvailabilityStatus.UNKNOWN;
 
+    // Temporary legacy field. We will remove it after migrating existing data.
     @Column(name = "organization_name", nullable = false)
     private String organizationName;
+
+    // New relationship: many opportunities can belong to one organization.
+    // Nullable for now so existing database rows remain valid.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
 
     @Column(name = "application_url")
     private String applicationUrl;
@@ -45,6 +53,7 @@ public class Opportunity {
     protected Opportunity() {
     }
 
+    // Existing constructor retained for compatibility with current code and tests.
     public Opportunity(
             String title,
             String description,
@@ -94,7 +103,15 @@ public class Opportunity {
     }
 
     public String getOrganizationName() {
+        if (organization != null) {
+            return organization.getName();
+        }
+
         return organizationName;
+    }
+
+    public Organization getOrganization() {
+        return organization;
     }
 
     public String getApplicationUrl() {
@@ -105,6 +122,15 @@ public class Opportunity {
         return deadline;
     }
 
+    // Connect this opportunity to an Organization entity.
+    public void setOrganization(Organization organization) {
+        this.organization = organization;
+
+        if (organization != null) {
+            this.organizationName = organization.getName();
+        }
+    }
+
     public void updateDetails(
             String title,
             String description,
@@ -113,16 +139,16 @@ public class Opportunity {
             WorkMode workMode,
             String organizationName,
             String applicationUrl,
-            LocalDate deadline) {
-
+            LocalDate deadline
+    ) {
         this.title = title;
         this.description = description;
         this.field = field;
         this.opportunityType = opportunityType;
         this.workMode = workMode;
         this.organizationName = organizationName;
+        this.organization = null;
         this.applicationUrl = applicationUrl;
         this.deadline = deadline;
     }
-
 }

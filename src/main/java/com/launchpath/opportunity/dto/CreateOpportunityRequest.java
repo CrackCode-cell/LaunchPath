@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record CreateOpportunityRequest(
 
@@ -26,8 +27,8 @@ public record CreateOpportunityRequest(
         @NotNull
         WorkMode workMode,
 
-        @NotBlank
-        String organizationName,
+        @NotNull
+        UUID organizationId,
 
         String applicationUrl,
 

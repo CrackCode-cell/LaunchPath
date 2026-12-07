@@ -3,14 +3,13 @@ package com.launchpath.opportunity;
 import com.launchpath.common.PageResponse;
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
-
+import com.launchpath.organization.Organization;
+import com.launchpath.organization.OrganizationRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -24,7 +23,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -36,6 +34,9 @@ class OpportunityServiceTest {
 
     @Mock
     private OpportunityRepository repository;
+
+    @Mock
+    private OrganizationRepository organizationRepository;
 
     @InjectMocks
     private OpportunityService service;
@@ -73,13 +74,24 @@ class OpportunityServiceTest {
 
     @Test
     void createSavesOpportunitySuccessfully() {
+        UUID organizationId = UUID.randomUUID();
+
+        Organization organization = new Organization(
+                "LaunchPath Test Company",
+                "https://example.com",
+                "Test organization"
+        );
+
+        when(organizationRepository.findById(organizationId))
+                .thenReturn(Optional.of(organization));
+
         CreateOpportunityRequest request = new CreateOpportunityRequest(
                 "Software Engineering Intern",
                 "Work on backend projects.",
                 "Computer Science",
                 OpportunityType.INTERNSHIP,
                 WorkMode.HYBRID,
-                "LaunchPath Test Company",
+                organizationId,
                 "https://example.com/internship",
                 LocalDate.of(2027, 3, 15)
         );
@@ -104,12 +116,20 @@ class OpportunityServiceTest {
         assertEquals("Software Engineering Intern", response.title());
         assertEquals("LaunchPath Test Company", response.organizationName());
 
+        verify(organizationRepository).findById(organizationId);
         verify(repository).save(any(Opportunity.class));
     }
 
     @Test
     void updateModifiesExistingOpportunity() {
         UUID opportunityId = UUID.randomUUID();
+        UUID organizationId = UUID.randomUUID();
+
+        Organization organization = new Organization(
+                "New Company",
+                "https://example.com",
+                "Updated test organization"
+        );
 
         Opportunity existingOpportunity = new Opportunity(
                 "Old Internship Title",
@@ -128,13 +148,16 @@ class OpportunityServiceTest {
                 "Software Engineering",
                 OpportunityType.INTERNSHIP,
                 WorkMode.HYBRID,
-                "New Company",
+                organizationId,
                 "https://example.com/new",
                 LocalDate.of(2027, 4, 1)
         );
 
         when(repository.findById(opportunityId))
                 .thenReturn(Optional.of(existingOpportunity));
+
+        when(organizationRepository.findById(organizationId))
+                .thenReturn(Optional.of(organization));
 
         OpportunityResponse response =
                 service.update(opportunityId, request);
@@ -145,6 +168,7 @@ class OpportunityServiceTest {
         assertEquals(WorkMode.HYBRID, response.workMode());
 
         verify(repository).findById(opportunityId);
+        verify(organizationRepository).findById(organizationId);
         verify(repository, never()).save(any(Opportunity.class));
     }
 
@@ -208,7 +232,6 @@ class OpportunityServiceTest {
         assertEquals(0, response.page());
         assertEquals(2, response.size());
         assertEquals(true, response.last());
-
         assertEquals("Backend Intern", response.content().get(0).title());
         assertEquals("Software Intern", response.content().get(1).title());
 
@@ -267,10 +290,12 @@ class OpportunityServiceTest {
         );
 
         verify(repository, never()).findAll(any(Pageable.class));
+
         verify(repository, never()).findByWorkMode(
                 any(WorkMode.class),
                 any(Pageable.class)
         );
+
         verify(repository, never()).findByAvailabilityStatus(
                 any(AvailabilityStatus.class),
                 any(Pageable.class)
@@ -313,10 +338,12 @@ class OpportunityServiceTest {
         );
 
         verify(repository, never()).findAll(any(Pageable.class));
+
         verify(repository, never()).findByOpportunityType(
                 any(OpportunityType.class),
                 any(Pageable.class)
         );
+
         verify(repository, never()).findByAvailabilityStatus(
                 any(AvailabilityStatus.class),
                 any(Pageable.class)
@@ -351,6 +378,7 @@ class OpportunityServiceTest {
                 "Open Research Opportunity",
                 response.content().get(0).title()
         );
+
         assertEquals(
                 AvailabilityStatus.OPEN,
                 response.content().get(0).availabilityStatus()
@@ -366,10 +394,12 @@ class OpportunityServiceTest {
         );
 
         verify(repository, never()).findAll(any(Pageable.class));
+
         verify(repository, never()).findByOpportunityType(
                 any(OpportunityType.class),
                 any(Pageable.class)
         );
+
         verify(repository, never()).findByWorkMode(
                 any(WorkMode.class),
                 any(Pageable.class)
@@ -379,9 +409,12 @@ class OpportunityServiceTest {
     @Test
     void findAllFiltersByOpportunityTypeAndWorkMode() {
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
+
         when(opportunity.getTitle()).thenReturn("Hybrid Software Intern");
 
-        Page<Opportunity> matchingPage = new PageImpl<>(List.of(opportunity));
+        Page<Opportunity> matchingPage = new PageImpl<>(
+                List.of(opportunity)
+        );
 
         when(repository.findByOpportunityTypeAndWorkMode(
                 eq(OpportunityType.INTERNSHIP),
@@ -406,9 +439,12 @@ class OpportunityServiceTest {
     @Test
     void findAllFiltersByOpportunityTypeAndAvailabilityStatus() {
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
+
         when(opportunity.getTitle()).thenReturn("Open Internship");
 
-        Page<Opportunity> matchingPage = new PageImpl<>(List.of(opportunity));
+        Page<Opportunity> matchingPage = new PageImpl<>(
+                List.of(opportunity)
+        );
 
         when(repository.findByOpportunityTypeAndAvailabilityStatus(
                 eq(OpportunityType.INTERNSHIP),
@@ -433,9 +469,12 @@ class OpportunityServiceTest {
     @Test
     void findAllFiltersByWorkModeAndAvailabilityStatus() {
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
+
         when(opportunity.getTitle()).thenReturn("Remote Open Research");
 
-        Page<Opportunity> matchingPage = new PageImpl<>(List.of(opportunity));
+        Page<Opportunity> matchingPage = new PageImpl<>(
+                List.of(opportunity)
+        );
 
         when(repository.findByWorkModeAndAvailabilityStatus(
                 eq(WorkMode.REMOTE),
@@ -460,9 +499,12 @@ class OpportunityServiceTest {
     @Test
     void findAllFiltersByAllThreeCriteria() {
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
+
         when(opportunity.getTitle()).thenReturn("Hybrid Internship");
 
-        Page<Opportunity> matchingPage = new PageImpl<>(List.of(opportunity));
+        Page<Opportunity> matchingPage = new PageImpl<>(
+                List.of(opportunity)
+        );
 
         when(repository.findByOpportunityTypeAndWorkModeAndAvailabilityStatus(
                 eq(OpportunityType.INTERNSHIP),
@@ -489,5 +531,4 @@ class OpportunityServiceTest {
                 any(Pageable.class)
         );
     }
-
 }
