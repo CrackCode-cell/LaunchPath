@@ -1,85 +1,64 @@
-# LaunchPath — API Documentation
+# LaunchPath API Documentation
 
-## Base Endpoint
+## Base URL
 
-`/api/v1/opportunities`
+Local development:
 
-## Opportunity Endpoints
+`http://localhost:8080`
+
+API prefix:
+
+`/api/v1`
+
+## Authentication and Authorization
+
+LaunchPath uses Spring Security with stateless HTTP Basic authentication.
+
+### Public endpoints
+
+These endpoints are accessible without authentication:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/v1/opportunities` | Retrieve paginated opportunities |
-| GET | `/api/v1/opportunities/{id}` | Retrieve one opportunity |
+| GET | `/api/v1/opportunities` | Browse approved opportunities |
+| GET | `/api/v1/opportunities/{id}` | Retrieve an approved opportunity |
+| GET | `/api/v1/organizations` | Browse organizations |
+| GET | `/api/v1/organizations/{id}` | Retrieve an organization |
+| GET | `/api/v1/organizations/{organizationId}/opportunities` | Browse an organization's opportunities |
+
+### Administrator endpoints
+
+These operations require the `ADMIN` role:
+
+| Method | Endpoint | Description |
+|---|---|---|
 | POST | `/api/v1/opportunities` | Create an opportunity |
 | PUT | `/api/v1/opportunities/{id}` | Update an opportunity |
 | DELETE | `/api/v1/opportunities/{id}` | Delete an opportunity |
+| POST | `/api/v1/organizations` | Create an organization |
+| GET | `/api/v1/admin/opportunities/pending` | View pending opportunities |
+| PATCH | `/api/v1/admin/opportunities/{id}/approve` | Approve a pending opportunity |
+| PATCH | `/api/v1/admin/opportunities/{id}/reject` | Reject a pending opportunity |
 
-## 1. Retrieve All Opportunities
+Unauthenticated requests to protected endpoints receive `401 Unauthorized`.
 
-`GET /api/v1/opportunities`
+Authenticated users without the required role receive `403 Forbidden`.
 
-### Query Parameters
+### Administrator credentials
 
-| Parameter | Description | Default |
-|---|---|---|
-| `page` | Page number, starting at 0 | 0 |
-| `size` | Results per page, between 1 and 50 | 10 |
-| `opportunityType` | Filter by opportunity type | None |
-| `workMode` | Filter by work arrangement | None |
-| `availabilityStatus` | Filter by availability | None |
+Administrator credentials are configured through environment variables:
 
-Results are sorted alphabetically by title.
+- `ADMIN_USERNAME`
+- `ADMIN_PASSWORD`
 
-### Supported Filter Values
+Local development defaults are configured in the local application profile.
 
-**Opportunity Type**
-- `INTERNSHIP`
-- `RESEARCH`
-- `FELLOWSHIP`
-- `PROGRAM`
-- `OTHER`
+Production credentials must be configured separately. Never use local development defaults in a public deployment.
 
-**Work Mode**
-- `REMOTE`
-- `HYBRID`
-- `ON_SITE`
-- `UNKNOWN`
+### Example authenticated request
 
-**Availability Status**
-- `OPEN`
-- `CLOSED`
-- `EXPIRED`
-- `UNKNOWN`
-
-### Combining Filters
-
-Multiple filters can be supplied in the same request.
-
-Combined filters use **AND logic**. An opportunity must match every supplied filter to appear in the results.
-
-Examples:
-
-Filter by opportunity type:
-
-`GET /api/v1/opportunities?opportunityType=INTERNSHIP`
-
-Filter by work mode:
-
-`GET /api/v1/opportunities?workMode=REMOTE`
-
-Filter by availability:
-
-`GET /api/v1/opportunities?availabilityStatus=OPEN`
-
-Combine two filters:
-
-`GET /api/v1/opportunities?opportunityType=INTERNSHIP&workMode=HYBRID`
-
-Combine all three filters:
-
-`GET /api/v1/opportunities?opportunityType=INTERNSHIP&workMode=HYBRID&availabilityStatus=OPEN`
-
-### Example cURL Request
+Set the credentials in your local environment:
 
 ```bash
-curl "http://localhost:8080/api/v1/opportunities?opportunityType=INTERNSHIP&workMode=HYBRID&availabilityStatus=UNKNOWN"
+export ADMIN_USERNAME="your-admin-username"
+export ADMIN_PASSWORD="your-admin-password"
