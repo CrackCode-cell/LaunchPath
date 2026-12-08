@@ -2,11 +2,9 @@
 
 ## Purpose
 
-This document records the technical decisions, implementation lessons, and challenges encountered while developing LaunchPath.
+This document records the technical decisions, implementation lessons, and current limitations encountered while developing LaunchPath.
 
-It serves as a reference for revisiting earlier parts of the codebase and making decisions about future features.
-
-My goal is to understand why particular implementation choices are made, rather than simply knowing what the code does.
+The goal is to understand why particular implementation choices were made rather than simply knowing what the code does.
 
 ## 1. Why I Chose Spring Boot
 
@@ -18,86 +16,149 @@ It also gives me the opportunity to understand how controllers, services, reposi
 
 ## 2. Layered Architecture
 
-An important concept I have been learning is separation of responsibilities.
-
-Rather than placing all application logic inside a controller, LaunchPath uses separate layers:
+LaunchPath separates responsibilities across several backend layers:
 
 - **Controllers:** Handle incoming HTTP requests and return API responses.
-- **Services:** Coordinate application operations and business logic.
+- **Services:** Coordinate operations and application business logic.
 - **Repositories:** Handle database access.
-- **Entities:** Represent persistent application data.
+- **Entities:** Represent persistent database objects.
 - **DTOs:** Define the information exchanged through the API.
 
 For example, the controller does not need to know how an opportunity is stored in the database. It delegates the operation to the service layer.
 
+This separation makes the code easier to maintain and test.
+
 ## 3. Why I Use UUIDs
 
-The Opportunity entity uses a UUID as its identifier.
+Opportunity and organization records use UUID identifiers.
 
-UUIDs provide unique identifiers without relying on a single sequential database sequence. This can be useful as the application grows and resources are created across different parts of the system.
+UUIDs provide unique identifiers without relying on a single sequential database sequence.
+
+They are useful for identifying resources through REST endpoints and representing relationships between entities.
 
 ## 4. Why I Use Enums
 
-OpportunityType, WorkMode, and AvailabilityStatus are represented using separate Java enums.
+OpportunityType, WorkMode, AvailabilityStatus, and ReviewStatus are represented using Java enums.
 
 This restricts these fields to predefined values and helps prevent inconsistent data.
 
-For example, work arrangements use values such as REMOTE, HYBRID, ON_SITE, and UNKNOWN.
+For example, work arrangements use values such as:
 
-The entity uses EnumType.STRING to store enum names as strings rather than ordinal numbers. This makes database values easier to interpret and avoids potential issues if the order of enum constants changes.
+- `REMOTE`
+- `HYBRID`
+- `ON_SITE`
+- `UNKNOWN`
+
+Enum values are persisted as strings rather than ordinal numbers, making database values easier to interpret.
 
 ## 5. Why I Use DTOs
 
-LaunchPath uses separate request and response objects rather than exposing the database entity directly through every API endpoint.
-
-- CreateOpportunityRequest defines the information accepted when creating an opportunity.
-- OpportunityResponse defines the information returned by the API.
-
-This separation gives the API greater control over the data it accepts and exposes.
-
-## 6. Pagination and Sorting
-
-The opportunity collection endpoint uses Spring Data's Page and PageRequest functionality.
-
-Instead of returning every opportunity in a single response, the API can return a specific page of results.
-
-The current implementation also sorts opportunities alphabetically by title.
-
-Pagination will become increasingly useful as the number of opportunities grows.
-
-## 7. Input Validation
-
-The opportunity creation request uses Jakarta Validation annotations.
+LaunchPath uses separate request and response objects rather than exposing database entities directly through every API endpoint.
 
 Examples include:
 
-- @NotBlank ensures required text fields are not empty.
-- @NotNull ensures required values, such as opportunity type and work mode, are provided.
-- @Size restricts the maximum length of selected text fields.
+- `CreateOpportunityRequest`
+- `UpdateOpportunityRequest`
+- `CreateOrganizationRequest`
+- `OpportunityResponse`
+- `OrganizationResponse`
 
-The controller uses @Valid to trigger validation when a request is received.
+This separation gives the API control over which information it accepts and returns.
 
-This provides an initial layer of input validation. Additional checks, such as URL format validation and deadline rules, can be introduced as the application develops.
+## 6. Organization Relationships
 
-## 8. Current Limitations
+An opportunity references an organization through a JPA many-to-one relationship.
 
-Several areas still require implementation and improvement:
+This avoids treating organization information as entirely independent text on every opportunity.
 
-- Automated tests need to be added.
-- The API needs integration testing with PostgreSQL.
-- More comprehensive error handling is needed for invalid requests.
-- Additional search and filtering operations are planned.
-- Student and organization functionality has not yet been implemented in the current opportunity-focused codebase.
-- Authentication and authorization remain future requirements.
-- Eligibility matching has not yet been implemented.
+The service layer verifies that the referenced organization exists before creating or updating an opportunity.
 
-These areas will be addressed incrementally so that each feature fits into the existing architecture.
+## 7. Pagination and Sorting
 
-## 9. Development Approach
+Collection endpoints use Spring Data pagination.
 
-My approach is to develop LaunchPath one phase at a time.
+Instead of returning every opportunity or organization in one response, the API returns a specific page of results.
 
-For each component, I aim to understand:
+Opportunity sorting supports title and deadline.
+
+Organization sorting supports name.
+
+Pagination metadata is returned through the custom `PageResponse` DTO.
+
+## 8. Search and Filtering
+
+The opportunity listing endpoint supports:
+
+- Filtering by opportunity type.
+- Filtering by work mode.
+- Filtering by availability status.
+- Combining multiple filters.
+- Searching titles, descriptions, and organization names.
+- Sorting and pagination.
+
+When multiple filters are supplied, an opportunity must satisfy all supplied filter conditions.
+
+## 9. Input Validation and Error Handling
+
+Request DTOs use Jakarta Validation annotations.
+
+Examples include:
+
+- `@NotBlank` for required text.
+- `@NotNull` for required values.
+- `@Size` for maximum text lengths.
+
+The application also uses centralized exception handling to produce consistent API error responses.
+
+## 10. Security
+
+Spring Security protects administrator operations.
+
+The current configuration uses:
+
+- Stateless HTTP Basic authentication.
+- BCrypt password encoding.
+- An in-memory administrator account.
+- Role-based authorization for write and review operations.
+
+Public GET endpoints remain accessible without administrator credentials.
+
+The current MVP does not include persistent student accounts or a full user-management system.
+
+## 11. Testing
+
+The project uses JUnit 5, Mockito, Spring Boot Test, and MockMvc.
+
+The test suite includes:
+
+- Service-layer unit tests.
+- Controller tests.
+- PostgreSQL integration tests.
+- Organization integration tests.
+- Security integration tests.
+
+A successful Maven test run verifies the automated tests in the configured test environment. Manual end-to-end checks remain useful for verifying the complete user experience.
+
+## 12. Current Limitations
+
+The current MVP does not implement:
+
+- Student registration and persistent student profiles.
+- Personalized eligibility matching.
+- Automated opportunity collection from external sources.
+- Duplicate detection and merging.
+- Automated application URL verification.
+- Automated expiration processing.
+- Persistent multi-user administrator management.
+- Flyway database migrations.
+
+These are possible future improvements rather than completed features.
+
+## 13. Development Approach
+
+My approach was to develop LaunchPath incrementally.
+
+For each component, I aimed to understand:
 
 1. What problem the component solves.
 2. Why it belongs in its particular layer.
@@ -105,21 +166,6 @@ For each component, I aim to understand:
 4. How the implementation can be tested.
 5. What limitations remain.
 
-I use Maven builds to check that changes compile before moving forward.
+I used Maven builds, automated tests, frontend linting, and production builds to verify development changes.
 
-A successful build confirms that the project compiles, but it does not replace automated tests or manually verifying API behavior.
-
-## 10. What I Want to Learn Next
-
-As LaunchPath develops, I want to become more comfortable with:
-
-- Designing and implementing REST APIs.
-- Writing maintainable Java service classes.
-- Working with relational databases and SQL.
-- Understanding JPA relationships and database constraints.
-- Writing unit and integration tests.
-- Handling application errors consistently.
-- Designing secure backend systems.
-- Connecting a frontend to a backend API.
-
-The long-term goal is not simply to finish a project, but to understand the engineering decisions behind it and be able to explain how the system works.
+The goal was not simply to finish a project, but to understand the engineering decisions behind it and be able to explain how the system works.

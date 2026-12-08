@@ -1,24 +1,113 @@
-# Deployment and Production Readiness
+# LaunchPath — Deployment and Production Readiness
 
-LaunchPath is configured for local development. Neon and Render hosting are intentionally deferred.
+## 1. Current Status
 
-## API security
-Public visitors can read opportunity and organization endpoints.
-Admin authentication is required for opportunity and organization writes and all `/api/v1/admin/**` routes.
-The API uses HTTP Basic authentication and BCrypt password encoding.
+LaunchPath has local development and production-oriented configuration prepared.
 
-## Production environment variables
-Required: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_USERNAME`,
-`ADMIN_PASSWORD`, and `APP_CORS_ALLOWED_ORIGIN`.
-Optional: `DB_POOL_SIZE` (defaults to 5).
+The application has not yet been deployed publicly.
 
-Use HTTPS for all public production traffic. Set secrets in the hosting provider,
-not in Git or source files.
+The planned hosting approach is:
 
-## Before public hosting
+- Neon for hosted PostgreSQL.
+- Render for the Spring Boot backend.
+- Render static hosting for the React frontend.
+
+The repository includes a Dockerfile and Render blueprint.
+
+## 2. Application Profiles
+
+The application uses Spring profiles to separate local and production configuration.
+
+The default profile is `local`.
+
+Production can be activated with:
+
+```text
+SPRING_PROFILES_ACTIVE=prod
+```
+
+The production configuration reads database, administrator, and CORS settings from environment variables.
+
+## 3. Production Environment Variables
+
+The backend expects the following environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | Activates the production profile |
+| `DB_URL` | PostgreSQL JDBC connection URL |
+| `DB_USERNAME` | Database username |
+| `DB_PASSWORD` | Database password |
+| `ADMIN_USERNAME` | Administrator username |
+| `ADMIN_PASSWORD` | Administrator password |
+| `APP_CORS_ALLOWED_ORIGIN` | Allowed frontend origin |
+| `DB_POOL_SIZE` | Database connection pool size |
+
+The frontend uses:
+
+| Variable | Purpose |
+|---|---|
+| `VITE_API_BASE_URL` | Backend API base URL |
+
+Set production secrets through the hosting provider's environment configuration.
+
+Do not commit real credentials to Git.
+
+## 4. Security Considerations
+
+- Use HTTPS for public traffic.
+- Configure strong, unique administrator credentials.
+- Never use local development credentials in production.
+- Restrict CORS to the actual frontend origin.
+- Keep database credentials out of source control.
+- Rotate any database credentials that may have been committed to Git history.
+- Review HTTP Basic authentication and administrator access before public release.
+
+The current administrator account is in memory. Persistent user and administrator account management is outside the current MVP scope.
+
+## 5. Database Considerations
+
+The current production profile uses PostgreSQL and Hibernate schema management.
+
+Before public deployment:
+
 - Create the hosted PostgreSQL database.
-- Set strong, unique admin credentials.
-- Configure the exact frontend origin for CORS.
-- Configure the frontend API URL.
-- Introduce and test database migrations such as Flyway.
-- Rotate any database password previously committed to Git history.
+- Configure its connection URL and credentials.
+- Review the current database schema.
+- Introduce and test versioned database migrations, such as Flyway.
+- Verify that the application can connect to the hosted database.
+
+Do not assume that local database data will automatically be transferred to the hosted database.
+
+## 6. CORS Configuration
+
+The backend uses a configurable allowed origin.
+
+Set `APP_CORS_ALLOWED_ORIGIN` to the exact deployed frontend origin.
+
+The frontend API URL must point to the deployed backend.
+
+## 7. Render Configuration
+
+The repository includes `render.yaml`, which describes the backend and static frontend services.
+
+The backend is configured to use the Dockerfile.
+
+The frontend is built using npm and published from its `dist` directory.
+
+Review service names, generated hostnames, environment variables, and CORS values before creating the hosted services.
+
+## 8. Final Deployment Verification
+
+After deployment, verify:
+
+- The backend starts successfully.
+- The backend connects to the hosted PostgreSQL database.
+- Public opportunity and organization GET endpoints work.
+- Administrator authentication works.
+- Unauthorized write requests are rejected.
+- Authorized administrator operations work.
+- The frontend can communicate with the backend.
+- Search, filters, sorting, and pagination work.
+- CORS allows the deployed frontend.
+- No secrets appear in public source files or logs.

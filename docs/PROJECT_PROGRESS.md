@@ -4,9 +4,9 @@
 
 LaunchPath is a student-focused opportunity discovery platform designed to make it easier to find internships, research positions, fellowships, and early-career programs.
 
-I started this project because finding opportunities as an early college student can be challenging. Listings are spread across different platforms, and eligibility requirements are not always clear. I wanted to explore how a centralized platform could make this process more organized and accessible.
+I started this project because finding opportunities as an early college student can be challenging. Listings are spread across different platforms, and eligibility requirements are not always clear.
 
-My goal is to build a backend that can eventually support opportunity discovery, eligibility information, and a more transparent experience for students.
+My goal was to build a full-stack application that demonstrates practical backend engineering, database design, API development, frontend integration, security, and testing.
 
 ## Development Progress
 
@@ -14,117 +14,154 @@ My goal is to build a backend that can eventually support opportunity discovery,
 
 Established the initial Spring Boot application using Java 17 and Maven.
 
-The project includes dependencies for REST API development, database persistence, input validation, and testing.
+Configured dependencies for REST API development, database persistence, input validation, and testing.
 
 ### Phase 2 — Opportunity Data Model
 
-Introduced the Opportunity entity to represent opportunities available through LaunchPath.
+Introduced the Opportunity entity and enums representing opportunity types, work modes, and availability statuses.
 
-The entity includes:
-
-- Opportunity title and description
-- Field or area of work
-- Opportunity type
-- Work arrangement
-- Organization name
-- Application URL
-- Application deadline
-- Availability status
-
-Separate enums define opportunity types, work modes, and availability statuses.
+Added fields for opportunity information, application links, deadlines, and review status.
 
 ### Phase 3 — Repository Layer
 
-Introduced OpportunityRepository using Spring Data JPA and JpaRepository.
+Introduced OpportunityRepository using Spring Data JPA.
 
-The repository supports standard database operations and custom queries for opportunity filtering.
+Added repository operations for persistence and opportunity retrieval.
 
 ### Phase 4 — Service Layer and REST API
 
-Implemented service-layer operations and REST endpoints.
+Implemented the service layer and REST endpoints for opportunity operations.
 
-The API supports:
-
-- Retrieving opportunities through pagination
-- Sorting opportunities alphabetically by title
-- Retrieving an individual opportunity using its UUID
-- Creating opportunities
-- Updating existing opportunities
-- Deleting opportunities
-- Converting entities into response DTOs
-- Validating incoming request data
-
-The API exposes these operations through `/api/v1/opportunities`.
+Added creation, retrieval, updating, deletion, and DTO conversion.
 
 ### Phase 5 — PostgreSQL Integration
 
 Configured PostgreSQL as the application's persistent database.
 
-Established separate development and test databases.
-
-Configured JPA and Hibernate for database persistence and schema management.
+Established separate development and test database configurations.
 
 ### Phase 6 — Automated Testing
 
 Introduced automated tests using JUnit 5, Mockito, and Spring Boot Test.
 
-The test suite covers service behavior, controller request handling, validation, and database integration.
+Added service, controller, and database integration tests.
 
 ### Phase 7 — API Reliability and Error Handling
 
-Implemented centralized exception handling and consistent API error responses.
+Implemented centralized exception handling and request validation.
 
-Added validation for incoming requests, UUID values, pagination parameters, and other invalid inputs.
+Improved handling of invalid requests and missing resources.
 
-### Phase 8 — Pagination and API Documentation
+### Phase 8 — Pagination
 
-Improved pagination by introducing a custom PageResponse DTO.
+Introduced a custom PageResponse DTO.
 
-Added pagination metadata, including current page, page size, total elements, total pages, and whether the current page is the last page.
-
-Updated API documentation to describe the available endpoints and response structure.
+Added pagination metadata, including page number, page size, total elements, total pages, and last-page information.
 
 ### Phase 9 — Opportunity Discovery and Filtering
 
-Implemented opportunity filtering through optional query parameters.
+Implemented filtering by opportunity type, work mode, and availability status.
 
-The API currently supports:
+Added support for combining filters using AND logic.
 
-- Filtering by opportunity type: INTERNSHIP, RESEARCH, FELLOWSHIP, PROGRAM, OTHER
-- Filtering by work mode: REMOTE, HYBRID, ON_SITE, UNKNOWN
-- Filtering by availability status: OPEN, CLOSED, EXPIRED, UNKNOWN
-- Combining multiple filters in one request using AND logic
+Expanded automated tests for filtering behavior.
 
-For example:
+### Phase 10 — Organization Management
 
-`GET /api/v1/opportunities?opportunityType=INTERNSHIP&workMode=HYBRID&availabilityStatus=OPEN`
+Introduced the Organization entity, repository, service, controller, and response DTO.
 
-An opportunity must satisfy every supplied filter to appear in the results.
+Implemented organization creation and retrieval.
 
-Added repository queries for individual and combined filter conditions.
+Connected opportunities to organizations through a JPA relationship.
 
-Expanded service and controller tests to verify filter selection and request handling.
+### Phase 11 — Organization Pagination
 
-Added PostgreSQL integration tests to verify that combined filters return the correct database results.
+Added pagination for organization listings.
 
-Updated `docs/API_DOCUMENTATION.md` with filter parameters, supported values, combined-filter behavior, and example requests.
+Introduced pagination constraints and response metadata.
 
-## Current Status
+### Phase 12 — API Sorting
 
-The backend currently supports opportunity CRUD operations, PostgreSQL persistence, pagination, sorting, validation, centralized exception handling, and combined opportunity filtering.
+Implemented sorting for opportunity and organization collection endpoints.
 
-Automated testing covers the service layer, REST controller, and PostgreSQL integration.
+Opportunity sorting supports title and deadline.
 
-The project is being developed incrementally, with an emphasis on understanding the architecture, testing behavior, and maintaining clear documentation.
+Organization sorting supports name.
 
-## Planned Next Steps
+### Phase 13 — Administrative Review Workflow
 
-- Expand organization management.
-- Introduce student profiles.
-- Improve opportunity eligibility information.
-- Develop student eligibility and opportunity matching.
-- Introduce authentication and access controls.
-- Explore opportunity data collection and verification.
-- Build a frontend that communicates with the backend API.
+Implemented opportunity review states and administrative review operations.
 
-I plan to continue developing LaunchPath incrementally, making sure I understand and can explain each part of the system as it grows.
+New opportunities enter the pending review queue.
+
+Administrators can approve or reject pending opportunities.
+
+Public opportunity endpoints expose approved opportunities only.
+
+### Phase 14 — React Frontend
+
+Built the React and Vite frontend.
+
+Integrated the frontend with the Spring Boot API.
+
+Implemented opportunity discovery, search, filters, sorting, pagination, and opportunity details.
+
+Added responsive styling and user-facing loading, error, and empty states.
+
+### Phase 15 — Production Readiness and API Security
+
+Introduced production-oriented configuration and environment-based settings.
+
+Added Spring Security with HTTP Basic authentication and BCrypt password encoding.
+
+Protected administrator operations while keeping public read endpoints accessible.
+
+Added CORS configuration, Docker configuration, and a Render deployment blueprint.
+
+### Phase 16 — Security Testing and API Documentation
+
+Expanded security integration tests to cover public access, unauthorized operations, role restrictions, and administrator operations.
+
+Updated API documentation to describe the implemented endpoints, authentication requirements, and request behavior.
+
+Completed the planned 16-phase development program.
+
+## Current Project Status
+
+The current MVP includes:
+
+- Spring Boot backend.
+- PostgreSQL persistence.
+- Opportunity and organization management.
+- Search, filtering, sorting, and pagination.
+- Administrative review workflow.
+- Spring Security authorization.
+- React frontend.
+- Frontend/backend integration.
+- Automated backend tests.
+- Frontend linting and production build configuration.
+- Docker and production configuration.
+- Technical documentation.
+
+The application has been built and tested locally.
+
+## Current Limitations
+
+The current MVP does not include:
+
+- Student accounts and persistent profiles.
+- Personalized eligibility matching.
+- Automated opportunity collection.
+- Duplicate detection and merging.
+- Automated application URL verification.
+- Automated expiration processing.
+- Persistent multi-user administrator management.
+- Flyway database migrations.
+
+## Deployment Status
+
+Public hosting has intentionally been deferred until after the local development program.
+
+The repository contains production-oriented configuration for a future Neon PostgreSQL and Render deployment.
+
+The application should be described as a locally implemented and tested MVP until public deployment is completed.

@@ -1,262 +1,221 @@
 # LaunchPath
 
-LaunchPath is a student-focused internship and opportunity discovery platform built with Java, Spring Boot, and PostgreSQL.
+LaunchPath is a full-stack opportunity discovery platform designed to help high-school seniors, college freshmen, and sophomores discover internships, research positions, fellowships, and other early-career opportunities.
 
-The goal is to make it easier for high-school seniors, college freshmen, and sophomores to discover internships, research positions, fellowships, and other early-career opportunities.
-
-## Project Goals
-
-- Centralize early-career opportunities.
-- Make eligibility requirements easier to understand.
-- Organize opportunities by organization, field, type, and work mode.
-- Build a backend that can eventually support personalized opportunity matching.
+The project focuses on making opportunity discovery more organized through searchable listings, structured opportunity information, organization relationships, and an administrative review process.
 
 ## Technology Stack
 
-- **Language:** Java
-- **Backend:** Spring Boot
-- **Database:** PostgreSQL
-- **Persistence:** Spring Data JPA / Hibernate
-- **API:** REST
-- **Validation:** Jakarta Bean Validation
-- **Testing:** JUnit 5, Mockito, Spring Boot Test, MockMvc
-
-## Architecture
-
-LaunchPath uses a layered backend architecture:
-
-```mermaid
-flowchart TD
-    A[Client] --> B[REST Controller]
-    B --> C[Service Layer]
-    C --> D[Repository Layer]
-    D --> E[(PostgreSQL Database)]
-
-    C --> F[Business Logic]
-    F --> D
-
-    G[Organization] --> H[Opportunity]
-    H --> G
-```
-
-### Main Backend Layers
-
-| Layer | Responsibility |
+| Area | Technology |
 |---|---|
-| Controller | Receives HTTP requests and returns API responses |
-| Service | Handles application logic and coordinates operations |
-| Repository | Communicates with the database through Spring Data JPA |
-| Entity | Represents persistent database objects |
-| DTO | Defines the data accepted and returned by the API |
+| Language | Java 17 |
+| Backend | Spring Boot 3.4.4 |
+| API | Spring Web / REST |
+| Database | PostgreSQL |
+| Persistence | Spring Data JPA / Hibernate |
+| Security | Spring Security, HTTP Basic, BCrypt |
+| Frontend | React 19, JavaScript |
+| Frontend tooling | Vite |
+| Styling | CSS |
+| Build | Maven, npm |
+| Testing | JUnit 5, Mockito, Spring Boot Test, MockMvc |
+| Containerization | Docker |
 
 ## Implemented Features
 
-### Opportunity Management
+### Opportunity Discovery
 
-- Create opportunities.
-- Retrieve all opportunities.
-- Retrieve an opportunity by ID.
-- Update opportunities.
-- Delete opportunities.
-- Paginated opportunity retrieval.
-- Filter opportunities by type, work mode, and availability status.
+- Browse approved opportunities.
+- Search by opportunity title, description, and organization name.
+- Filter by opportunity type, work mode, and availability.
 - Combine multiple filters.
-- Assign new opportunities a PENDING review status.
-- Approve or reject opportunities through administrative endpoints.
-- Restrict public opportunity listings and lookups to APPROVED opportunities.
-- Prevent opportunities that have already been reviewed from being reviewed again.
+- Sort by title or deadline.
+- Paginate opportunity results.
+- View opportunity details.
+- Follow external application links.
 
 ### Organization Management
 
-- Create organizations.
-- Retrieve all organizations.
-- Retrieve an organization by ID.
+- Create organizations through the administrator API.
+- Retrieve organizations with pagination and sorting.
+- Retrieve an organization by UUID.
 - Associate opportunities with organizations.
-- Retrieve all opportunities belonging to an organization.
-- Validate organization references when creating or updating opportunities.
+- Browse approved opportunities belonging to an organization.
 
-### Validation and Error Handling
+### Administrative Review
 
-- Request validation.
+- New opportunities enter the `PENDING` review state.
+- Administrators can view pending opportunities.
+- Administrators can approve or reject pending opportunities.
+- Public opportunity endpoints expose approved opportunities only.
+- Reviewed opportunities cannot be reviewed again.
+
+### Security
+
+- Stateless HTTP Basic authentication.
+- BCrypt password encoding.
+- Public read access to opportunity and organization endpoints.
+- Administrator-only write operations.
+- Administrator-only review endpoints.
+- Unauthorized requests receive `401`; insufficient permissions receive `403`.
+
+The current MVP uses an in-memory administrator account rather than a persistent multi-user account system.
+
+### Reliability and Testing
+
+- Request validation using Jakarta Bean Validation.
 - Centralized exception handling.
-- Appropriate HTTP response statuses.
-- Handling for missing organizations and opportunities.
-
-### Testing
-
 - Service-layer unit tests.
 - Controller tests using MockMvc.
 - PostgreSQL integration tests.
-- Tests for CRUD operations, filtering, and organization relationships.
+- Security integration tests.
 
-## REST API
+### Frontend
 
-Base URL:
+- Responsive opportunity discovery interface.
+- Search and filtering controls.
+- Sorting and pagination.
+- Opportunity detail modal.
+- Loading, error, and empty-result states.
+- External application links.
 
-```text
-http://localhost:8080/api/v1
+## Architecture
+
+LaunchPath uses a layered Spring Boot backend and a React frontend.
+
+```mermaid
+flowchart TD
+    A[React Frontend] --> B[REST API]
+    B --> C[Spring Security]
+    C --> D[Controllers]
+    D --> E[Service Layer]
+    E --> F[Repository Layer]
+    F --> G[(PostgreSQL)]
 ```
 
-### Opportunity Endpoints
+The backend separates responsibilities:
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/opportunities` | Retrieve opportunities |
-| GET | `/opportunities/{id}` | Retrieve an opportunity |
-| POST | `/opportunities` | Create an opportunity |
-| PUT | `/opportunities/{id}` | Update an opportunity |
-| DELETE | `/opportunities/{id}` | Delete an opportunity |
-
-#### Opportunity Review and Administration
-
-New opportunities begin with the `PENDING` review status.
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/admin/opportunities/pending` | Retrieve pending opportunities with pagination |
-| PATCH | `/admin/opportunities/{id}/approve` | Approve a pending opportunity |
-| PATCH | `/admin/opportunities/{id}/reject` | Reject a pending opportunity |
-
-Review status lifecycle:
-
-- `PENDING`: Awaiting review.
-- `APPROVED`: Accepted and visible through public opportunity endpoints.
-- `REJECTED`: Not approved and hidden from public opportunity endpoints.
-
-Public opportunity listings and individual opportunity lookups return only approved opportunities. Attempts to approve or reject an opportunity that has already been reviewed return `409 Conflict`.
-
-**Security note:** These administrative routes are not yet protected by authentication or role-based authorization. That remains planned work.
-
-#### Opportunity Filtering
-
-The opportunity listing endpoint supports:
-
-| Parameter | Description |
+| Layer | Responsibility |
 |---|---|
-| `page` | Page number |
-| `size` | Number of results per page |
-| `opportunityType` | Filter by opportunity type |
-| `workMode` | Filter by work arrangement |
-| `availabilityStatus` | Filter by availability |
+| Controller | Handles HTTP requests and responses |
+| Service | Implements application and business logic |
+| Repository | Handles database access |
+| Entity | Represents persistent database records |
+| DTO | Defines API request and response data |
+| Security | Controls access to API endpoints |
 
-Example:
-
-```text
-GET /api/v1/opportunities?page=0&size=10&opportunityType=INTERNSHIP&workMode=REMOTE
-```
-
-#### Create Opportunity Example
-
-```json
-{
-  "title": "Software Engineering Intern",
-  "description": "An opportunity to work on software projects.",
-  "field": "Computer Science",
-  "opportunityType": "INTERNSHIP",
-  "workMode": "HYBRID",
-  "organizationId": "YOUR-ORGANIZATION-UUID",
-  "applicationUrl": "https://example.com/apply",
-  "deadline": "2027-06-01"
-}
-```
-### Organization Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/organizations` | Create an organization |
-| GET | `/organizations` | Retrieve organizations with pagination |
-| GET | `/organizations/{id}` | Retrieve an organization |
-| GET | `/organizations/{organizationId}/opportunities` | Retrieve an organization's opportunities |
-
-#### Organization Pagination
-
-The organization listing endpoint supports:
-
-| Parameter | Description | Default | Constraints |
-|---|---|---|---|
-| `page` | Page number (zero-based) | `0` | Minimum: 0 |
-| `size` | Number of organizations per page | `10` | 1–50 |
-
-Example:
+## Repository Structure
 
 ```text
-GET /api/v1/organizations?page=0&size=5
+LaunchPath/
+├── src/
+│   ├── main/
+│   │   ├── java/com/launchpath/
+│   │   └── resources/
+│   └── test/
+├── frontend/
+│   ├── public/
+│   └── src/
+├── docs/
+├── Dockerfile
+├── render.yaml
+├── pom.xml
+└── README.md
+```
 
-## Running the Project
+## Running Locally
 
 ### Prerequisites
 
-- Java 17 or compatible JDK
+- Java 17
 - Maven
 - PostgreSQL
+- Node.js and npm
 
-### Database Setup
+### 1. Configure PostgreSQL
 
-Create a PostgreSQL database named:
+Create the development database and configure the local Spring profile.
 
-```text
-launchpath
-```
+Follow [Database Setup](docs/DATABASE_SETUP.md).
 
-Configure the database connection in:
+The local configuration file is:
 
-```text
-src/main/resources/application.properties
-```
+`src/main/resources/application-local.properties`
 
-Update the database URL, username, and password to match your local PostgreSQL setup.
+This file is intentionally excluded from Git so local credentials are not committed.
 
-The integration tests use a separate database named:
+### 2. Start the Backend
 
-```text
-launchpath_test
-```
-
-Configure it in:
-
-```text
-src/test/resources/application-test.properties
-```
-
-### Run the Application
+From the repository root:
 
 ```bash
 mvn spring-boot:run
 ```
 
-The application runs at:
+The backend runs at:
 
-```text
-http://localhost:8080
+`http://localhost:8080`
+
+### 3. Start the Frontend
+
+In another terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
 
-### Run Tests
+The frontend runs at:
+
+`http://localhost:5173`
+
+Vite proxies local `/api` requests to the Spring Boot backend.
+
+### 4. Run Backend Tests
+
+From the repository root:
 
 ```bash
 mvn test
 ```
 
-## Project Roadmap
+The test profile uses a separate PostgreSQL test database. See the database setup guide.
 
-The architecture will evolve as the project develops.
+### 5. Run Frontend Checks
 
-### Planned Improvements
+From the `frontend` directory:
 
-- Eligibility and matching services.
-- Authentication and role-based admin permissions.
-- Expanded opportunity verification and moderation tools.
-- External data integrations.
-- Frontend development.
-- Backend and frontend deployment.
+```bash
+npm run lint
+npm run build
+```
 
-### Architecture Maintenance
+## API Documentation
 
-The architecture diagram will be updated whenever the actual implementation changes. This keeps the documentation aligned with the real system rather than only planned features.
+The API uses the `/api/v1` prefix.
 
----
+See [API Documentation](docs/API_DOCUMENTATION.md) for endpoint details, request examples, pagination, filtering, and authentication requirements.
+
+## Additional Documentation
+
+- [Project Overview](docs/PROJECT_OVERVIEW.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [System Design](docs/SYSTEM_DESIGN.md)
+- [API Design](docs/API_DESIGN.md)
+- [API Documentation](docs/API_DOCUMENTATION.md)
+- [Database Design](docs/DATABASE_DESIGN.md)
+- [Database Setup](docs/DATABASE_SETUP.md)
+- [Frontend Guide](docs/FRONTEND_GUIDE.md)
+- [Development Notes](docs/DEVELOPMENT_NOTES.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Project Progress](docs/PROJECT_PROGRESS.md)
+- [Roadmap](docs/ROADMAP.md)
 
 ## Project Status
 
-LaunchPath currently has a functional Spring Boot backend with PostgreSQL persistence, REST APIs, organization-opportunity relationships, pagination, filtering, sorting, opportunity review and moderation, validation, and automated tests.
+The 16-phase development program produced a functional full-stack MVP with a Spring Boot backend, PostgreSQL persistence, a React frontend, administrative API security, opportunity review workflows, and automated tests.
 
-Development is ongoing.
+The application has been built and tested locally. Public hosting through Neon and Render has intentionally been deferred.
+
+Features such as automated opportunity ingestion, URL verification, duplicate detection, eligibility matching, and persistent student accounts are outside the current MVP scope.
