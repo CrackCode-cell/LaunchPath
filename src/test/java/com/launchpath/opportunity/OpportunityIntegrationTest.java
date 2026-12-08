@@ -5,7 +5,6 @@ import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 import com.launchpath.organization.Organization;
 import com.launchpath.organization.OrganizationRepository;
 import com.launchpath.organization.OrganizationNotFoundException;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -74,19 +73,23 @@ class OpportunityIntegrationTest {
                 .orElseThrow();
 
         assertEquals("Integration Test Intern", saved.getTitle());
+
         assertEquals(
                 "LaunchPath Integration Test",
                 saved.getOrganizationName()
         );
+
         assertNotNull(saved.getOrganization());
         assertNotNull(saved.getOrganization().getId());
+        assertEquals(ReviewStatus.PENDING, saved.getReviewStatus());
     }
 
     @Test
     void findByIdRetrievesOpportunityFromDatabase() {
         OpportunityResponse created = service.create(createRequest());
 
-        OpportunityResponse found = service.findById(created.id());
+                service.approve(created.id());
+OpportunityResponse found = service.findById(created.id());
 
         assertEquals(created.id(), found.id());
         assertEquals("Integration Test Intern", found.title());
@@ -122,20 +125,24 @@ class OpportunityIntegrationTest {
                 "Updated Integration Test Intern",
                 saved.getTitle()
         );
+
         assertEquals(
                 "Updated Test Company",
                 saved.getOrganizationName()
         );
+
         assertEquals(
                 updatedOrganizationId,
                 saved.getOrganization().getId()
         );
+
         assertEquals(WorkMode.REMOTE, updated.workMode());
     }
 
     @Test
     void deleteOpportunityRemovesItFromDatabase() {
         OpportunityResponse created = service.create(createRequest());
+
         UUID id = created.id();
 
         assertTrue(repository.existsById(id));
@@ -147,7 +154,8 @@ class OpportunityIntegrationTest {
 
     @Test
     void combinedFiltersReturnOnlyMatchingOpportunitiesFromDatabase() {
-        service.create(createRequest());
+        OpportunityResponse internship = service.create(createRequest());
+        service.approve(internship.id());
 
         UUID researchOrganizationId = createOrganization(
                 "Research Test Organization"
@@ -165,7 +173,8 @@ class OpportunityIntegrationTest {
                         LocalDate.of(2027, 8, 15)
                 );
 
-        service.create(researchRequest);
+        OpportunityResponse research = service.create(researchRequest);
+        service.approve(research.id());
 
         var internshipResults = service.findAll(
                 0,
@@ -176,6 +185,7 @@ class OpportunityIntegrationTest {
         );
 
         assertEquals(1, internshipResults.totalElements());
+
         assertEquals(
                 "Integration Test Intern",
                 internshipResults.content().get(0).title()
@@ -190,6 +200,7 @@ class OpportunityIntegrationTest {
         );
 
         assertEquals(1, researchResults.totalElements());
+
         assertEquals(
                 "Remote Research Opportunity",
                 researchResults.content().get(0).title()
@@ -218,16 +229,19 @@ class OpportunityIntegrationTest {
                 "Organization Retrieval Test"
         );
 
-        service.create(createRequest(organizationId));
+        OpportunityResponse created = service.create(createRequest(organizationId));
+        service.approve(created.id());
 
         List<OpportunityResponse> results =
                 service.findByOrganizationId(organizationId);
 
         assertEquals(1, results.size());
+
         assertEquals(
                 "Integration Test Intern",
                 results.get(0).title()
         );
+
         assertEquals(
                 "Organization Retrieval Test",
                 results.get(0).organizationName()
@@ -253,6 +267,69 @@ class OpportunityIntegrationTest {
         assertThrows(
                 OrganizationNotFoundException.class,
                 () -> service.findByOrganizationId(nonexistentId)
+        );
+    }
+
+    // Administrative review integration tests
+
+    @Test
+    void findPendingReturnsOnlyPendingOpportunities() {
+        OpportunityResponse first = service.create(createRequest());
+        OpportunityResponse second = service.create(createRequest());
+
+        service.approve(first.id());
+
+        var results = service.findPending(0, 10);
+
+        assertEquals(1, results.totalElements());
+        assertEquals(second.id(), results.content().get(0).id());
+    }
+
+    @Test
+    void approveOpportunityUpdatesReviewStatusInDatabase() {
+        OpportunityResponse created = service.create(createRequest());
+
+        service.approve(created.id());
+
+        Opportunity saved = repository.findById(created.id())
+                .orElseThrow();
+
+        assertEquals(ReviewStatus.APPROVED, saved.getReviewStatus());
+    }
+
+    @Test
+    void rejectOpportunityUpdatesReviewStatusInDatabase() {
+        OpportunityResponse created = service.create(createRequest());
+
+        service.reject(created.id());
+
+        Opportunity saved = repository.findById(created.id())
+                .orElseThrow();
+
+        assertEquals(ReviewStatus.REJECTED, saved.getReviewStatus());
+    }
+
+    @Test
+    void cannotApproveOpportunityThatHasAlreadyBeenReviewed() {
+        OpportunityResponse created = service.create(createRequest());
+
+        service.approve(created.id());
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.approve(created.id())
+        );
+    }
+
+    @Test
+    void cannotRejectOpportunityThatHasAlreadyBeenReviewed() {
+        OpportunityResponse created = service.create(createRequest());
+
+        service.reject(created.id());
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.reject(created.id())
         );
     }
 }

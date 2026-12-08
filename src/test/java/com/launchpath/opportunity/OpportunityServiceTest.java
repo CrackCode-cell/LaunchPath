@@ -5,11 +5,13 @@ import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 import com.launchpath.organization.Organization;
 import com.launchpath.organization.OrganizationRepository;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -42,16 +44,17 @@ class OpportunityServiceTest {
     private OpportunityService service;
 
     @Test
-    void findByIdReturnsOpportunityWhenItExists() {
+    void findByIdReturnsApprovedOpportunityWhenItExists() {
         UUID opportunityId = UUID.randomUUID();
-
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
 
         when(opportunity.getId()).thenReturn(opportunityId);
         when(opportunity.getTitle()).thenReturn("Software Engineering Intern");
 
-        when(repository.findById(opportunityId))
-                .thenReturn(Optional.of(opportunity));
+        when(repository.findByIdAndReviewStatus(
+                opportunityId,
+                ReviewStatus.APPROVED
+        )).thenReturn(Optional.of(opportunity));
 
         OpportunityResponse response = service.findById(opportunityId);
 
@@ -60,11 +63,13 @@ class OpportunityServiceTest {
     }
 
     @Test
-    void findByIdThrowsExceptionWhenOpportunityDoesNotExist() {
+    void findByIdThrowsExceptionWhenApprovedOpportunityDoesNotExist() {
         UUID opportunityId = UUID.randomUUID();
 
-        when(repository.findById(opportunityId))
-                .thenReturn(Optional.empty());
+        when(repository.findByIdAndReviewStatus(
+                opportunityId,
+                ReviewStatus.APPROVED
+        )).thenReturn(Optional.empty());
 
         assertThrows(
                 OpportunityNotFoundException.class,
@@ -210,7 +215,7 @@ class OpportunityServiceTest {
     }
 
     @Test
-    void findAllReturnsPaginatedOpportunitiesWhenNoFiltersAreSpecified() {
+    void findAllReturnsApprovedOpportunitiesWhenNoFiltersAreSpecified() {
         Opportunity first = org.mockito.Mockito.mock(Opportunity.class);
         Opportunity second = org.mockito.Mockito.mock(Opportunity.class);
 
@@ -221,8 +226,13 @@ class OpportunityServiceTest {
                 List.of(first, second)
         );
 
-        when(repository.findAll(any(Pageable.class)))
-                .thenReturn(opportunityPage);
+        when(repository.findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
+                eq(null),
+                eq(null),
+                eq(null),
+                any(Pageable.class)
+        )).thenReturn(opportunityPage);
 
         PageResponse<OpportunityResponse> response =
                 service.findAll(0, 2, null, null, null);
@@ -235,44 +245,36 @@ class OpportunityServiceTest {
         assertEquals("Backend Intern", response.content().get(0).title());
         assertEquals("Software Intern", response.content().get(1).title());
 
-        verify(repository).findAll(
-                PageRequest.of(0, 2, Sort.by("title").ascending())
+        verify(repository).findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
+                eq(null),
+                eq(null),
+                eq(null),
+                eq(PageRequest.of(0, 2, Sort.by("title").ascending()))
         );
 
-        verify(repository, never()).findByOpportunityType(
-                any(OpportunityType.class),
-                any(Pageable.class)
-        );
-
-        verify(repository, never()).findByWorkMode(
-                any(WorkMode.class),
-                any(Pageable.class)
-        );
-
-        verify(repository, never()).findByAvailabilityStatus(
-                any(AvailabilityStatus.class),
-                any(Pageable.class)
-        );
+        verify(repository, never()).findAll(any(Pageable.class));
     }
 
     @Test
-    void findAllReturnsOnlyMatchingOpportunityType() {
-        Opportunity internship = org.mockito.Mockito.mock(Opportunity.class);
+    void findAllFiltersByOpportunityType() {
+        Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
+        when(opportunity.getTitle()).thenReturn("Software Engineering Intern");
 
-        when(internship.getTitle())
-                .thenReturn("Software Engineering Intern");
+        Page<Opportunity> matchingPage =
+                new PageImpl<>(List.of(opportunity));
 
-        Page<Opportunity> internshipPage = new PageImpl<>(
-                List.of(internship)
-        );
-
-        when(repository.findByOpportunityType(
+        when(repository.findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
                 eq(OpportunityType.INTERNSHIP),
+                eq(null),
+                eq(null),
                 any(Pageable.class)
-        )).thenReturn(internshipPage);
+        )).thenReturn(matchingPage);
 
-        PageResponse<OpportunityResponse> response =
-                service.findAll(0, 10, OpportunityType.INTERNSHIP, null, null);
+        PageResponse<OpportunityResponse> response = service.findAll(
+                0, 10, OpportunityType.INTERNSHIP, null, null
+        );
 
         assertEquals(1, response.totalElements());
         assertEquals(
@@ -280,145 +282,105 @@ class OpportunityServiceTest {
                 response.content().get(0).title()
         );
 
-        verify(repository).findByOpportunityType(
+        verify(repository).findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
                 eq(OpportunityType.INTERNSHIP),
-                eq(PageRequest.of(
-                        0,
-                        10,
-                        Sort.by("title").ascending()
-                ))
-        );
-
-        verify(repository, never()).findAll(any(Pageable.class));
-
-        verify(repository, never()).findByWorkMode(
-                any(WorkMode.class),
-                any(Pageable.class)
-        );
-
-        verify(repository, never()).findByAvailabilityStatus(
-                any(AvailabilityStatus.class),
-                any(Pageable.class)
+                eq(null),
+                eq(null),
+                eq(PageRequest.of(0, 10, Sort.by("title").ascending()))
         );
     }
 
     @Test
-    void findAllReturnsOnlyMatchingWorkMode() {
-        Opportunity remoteOpportunity =
-                org.mockito.Mockito.mock(Opportunity.class);
+    void findAllFiltersByWorkMode() {
+        Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
+        when(opportunity.getTitle()).thenReturn("Remote Software Intern");
 
-        when(remoteOpportunity.getTitle())
-                .thenReturn("Remote Software Engineering Intern");
+        Page<Opportunity> matchingPage =
+                new PageImpl<>(List.of(opportunity));
 
-        Page<Opportunity> remotePage = new PageImpl<>(
-                List.of(remoteOpportunity)
-        );
-
-        when(repository.findByWorkMode(
+        when(repository.findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
+                eq(null),
                 eq(WorkMode.REMOTE),
+                eq(null),
                 any(Pageable.class)
-        )).thenReturn(remotePage);
+        )).thenReturn(matchingPage);
 
-        PageResponse<OpportunityResponse> response =
-                service.findAll(0, 10, null, WorkMode.REMOTE, null);
+        PageResponse<OpportunityResponse> response = service.findAll(
+                0, 10, null, WorkMode.REMOTE, null
+        );
 
         assertEquals(1, response.totalElements());
         assertEquals(
-                "Remote Software Engineering Intern",
+                "Remote Software Intern",
                 response.content().get(0).title()
         );
 
-        verify(repository).findByWorkMode(
+        verify(repository).findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
+                eq(null),
                 eq(WorkMode.REMOTE),
-                eq(PageRequest.of(
-                        0,
-                        10,
-                        Sort.by("title").ascending()
-                ))
-        );
-
-        verify(repository, never()).findAll(any(Pageable.class));
-
-        verify(repository, never()).findByOpportunityType(
-                any(OpportunityType.class),
-                any(Pageable.class)
-        );
-
-        verify(repository, never()).findByAvailabilityStatus(
-                any(AvailabilityStatus.class),
-                any(Pageable.class)
+                eq(null),
+                eq(PageRequest.of(0, 10, Sort.by("title").ascending()))
         );
     }
 
     @Test
-    void findAllReturnsOnlyMatchingAvailabilityStatus() {
-        Opportunity openOpportunity =
-                org.mockito.Mockito.mock(Opportunity.class);
+    void findAllFiltersByAvailabilityStatus() {
+        Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
 
-        when(openOpportunity.getTitle())
-                .thenReturn("Open Research Opportunity");
-
-        when(openOpportunity.getAvailabilityStatus())
+        when(opportunity.getTitle()).thenReturn("Open Research Opportunity");
+        when(opportunity.getAvailabilityStatus())
                 .thenReturn(AvailabilityStatus.OPEN);
 
-        Page<Opportunity> openPage = new PageImpl<>(
-                List.of(openOpportunity)
-        );
+        Page<Opportunity> matchingPage =
+                new PageImpl<>(List.of(opportunity));
 
-        when(repository.findByAvailabilityStatus(
+        when(repository.findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
+                eq(null),
+                eq(null),
                 eq(AvailabilityStatus.OPEN),
                 any(Pageable.class)
-        )).thenReturn(openPage);
+        )).thenReturn(matchingPage);
 
-        PageResponse<OpportunityResponse> response =
-                service.findAll(0, 10, null, null, AvailabilityStatus.OPEN);
+        PageResponse<OpportunityResponse> response = service.findAll(
+                0, 10, null, null, AvailabilityStatus.OPEN
+        );
 
         assertEquals(1, response.totalElements());
         assertEquals(
                 "Open Research Opportunity",
                 response.content().get(0).title()
         );
-
         assertEquals(
                 AvailabilityStatus.OPEN,
                 response.content().get(0).availabilityStatus()
         );
 
-        verify(repository).findByAvailabilityStatus(
+        verify(repository).findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
+                eq(null),
+                eq(null),
                 eq(AvailabilityStatus.OPEN),
-                eq(PageRequest.of(
-                        0,
-                        10,
-                        Sort.by("title").ascending()
-                ))
-        );
-
-        verify(repository, never()).findAll(any(Pageable.class));
-
-        verify(repository, never()).findByOpportunityType(
-                any(OpportunityType.class),
-                any(Pageable.class)
-        );
-
-        verify(repository, never()).findByWorkMode(
-                any(WorkMode.class),
-                any(Pageable.class)
+                eq(PageRequest.of(0, 10, Sort.by("title").ascending()))
         );
     }
 
     @Test
     void findAllFiltersByOpportunityTypeAndWorkMode() {
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
-
         when(opportunity.getTitle()).thenReturn("Hybrid Software Intern");
 
-        Page<Opportunity> matchingPage = new PageImpl<>(
-                List.of(opportunity)
-        );
+        Page<Opportunity> matchingPage =
+                new PageImpl<>(List.of(opportunity));
 
-        when(repository.findByOpportunityTypeAndWorkMode(
+        when(repository.findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
                 eq(OpportunityType.INTERNSHIP),
                 eq(WorkMode.HYBRID),
+                eq(null),
                 any(Pageable.class)
         )).thenReturn(matchingPage);
 
@@ -429,9 +391,11 @@ class OpportunityServiceTest {
         assertEquals(1, response.totalElements());
         assertEquals("Hybrid Software Intern", response.content().get(0).title());
 
-        verify(repository).findByOpportunityTypeAndWorkMode(
+        verify(repository).findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
                 eq(OpportunityType.INTERNSHIP),
                 eq(WorkMode.HYBRID),
+                eq(null),
                 any(Pageable.class)
         );
     }
@@ -439,15 +403,15 @@ class OpportunityServiceTest {
     @Test
     void findAllFiltersByOpportunityTypeAndAvailabilityStatus() {
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
-
         when(opportunity.getTitle()).thenReturn("Open Internship");
 
-        Page<Opportunity> matchingPage = new PageImpl<>(
-                List.of(opportunity)
-        );
+        Page<Opportunity> matchingPage =
+                new PageImpl<>(List.of(opportunity));
 
-        when(repository.findByOpportunityTypeAndAvailabilityStatus(
+        when(repository.findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
                 eq(OpportunityType.INTERNSHIP),
+                eq(null),
                 eq(AvailabilityStatus.OPEN),
                 any(Pageable.class)
         )).thenReturn(matchingPage);
@@ -459,8 +423,10 @@ class OpportunityServiceTest {
         assertEquals(1, response.totalElements());
         assertEquals("Open Internship", response.content().get(0).title());
 
-        verify(repository).findByOpportunityTypeAndAvailabilityStatus(
+        verify(repository).findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
                 eq(OpportunityType.INTERNSHIP),
+                eq(null),
                 eq(AvailabilityStatus.OPEN),
                 any(Pageable.class)
         );
@@ -469,14 +435,14 @@ class OpportunityServiceTest {
     @Test
     void findAllFiltersByWorkModeAndAvailabilityStatus() {
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
-
         when(opportunity.getTitle()).thenReturn("Remote Open Research");
 
-        Page<Opportunity> matchingPage = new PageImpl<>(
-                List.of(opportunity)
-        );
+        Page<Opportunity> matchingPage =
+                new PageImpl<>(List.of(opportunity));
 
-        when(repository.findByWorkModeAndAvailabilityStatus(
+        when(repository.findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
+                eq(null),
                 eq(WorkMode.REMOTE),
                 eq(AvailabilityStatus.OPEN),
                 any(Pageable.class)
@@ -489,7 +455,9 @@ class OpportunityServiceTest {
         assertEquals(1, response.totalElements());
         assertEquals("Remote Open Research", response.content().get(0).title());
 
-        verify(repository).findByWorkModeAndAvailabilityStatus(
+        verify(repository).findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
+                eq(null),
                 eq(WorkMode.REMOTE),
                 eq(AvailabilityStatus.OPEN),
                 any(Pageable.class)
@@ -499,14 +467,13 @@ class OpportunityServiceTest {
     @Test
     void findAllFiltersByAllThreeCriteria() {
         Opportunity opportunity = org.mockito.Mockito.mock(Opportunity.class);
-
         when(opportunity.getTitle()).thenReturn("Hybrid Internship");
 
-        Page<Opportunity> matchingPage = new PageImpl<>(
-                List.of(opportunity)
-        );
+        Page<Opportunity> matchingPage =
+                new PageImpl<>(List.of(opportunity));
 
-        when(repository.findByOpportunityTypeAndWorkModeAndAvailabilityStatus(
+        when(repository.findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
                 eq(OpportunityType.INTERNSHIP),
                 eq(WorkMode.HYBRID),
                 eq(AvailabilityStatus.UNKNOWN),
@@ -524,7 +491,8 @@ class OpportunityServiceTest {
         assertEquals(1, response.totalElements());
         assertEquals("Hybrid Internship", response.content().get(0).title());
 
-        verify(repository).findByOpportunityTypeAndWorkModeAndAvailabilityStatus(
+        verify(repository).findByFiltersAndReviewStatus(
+                eq(ReviewStatus.APPROVED),
                 eq(OpportunityType.INTERNSHIP),
                 eq(WorkMode.HYBRID),
                 eq(AvailabilityStatus.UNKNOWN),

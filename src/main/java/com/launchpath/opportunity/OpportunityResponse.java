@@ -11,6 +11,7 @@ public record OpportunityResponse(
         OpportunityType opportunityType,
         WorkMode workMode,
         AvailabilityStatus availabilityStatus,
+        ReviewStatus reviewStatus,
         String organizationName,
         String applicationUrl,
         LocalDate deadline
@@ -25,6 +26,7 @@ public record OpportunityResponse(
                 opportunity.getOpportunityType(),
                 opportunity.getWorkMode(),
                 opportunity.getAvailabilityStatus(),
+                opportunity.getReviewStatus(),
                 opportunity.getOrganizationName(),
                 opportunity.getApplicationUrl(),
                 opportunity.getDeadline()

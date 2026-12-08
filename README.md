@@ -61,6 +61,10 @@ flowchart TD
 - Paginated opportunity retrieval.
 - Filter opportunities by type, work mode, and availability status.
 - Combine multiple filters.
+- Assign new opportunities a PENDING review status.
+- Approve or reject opportunities through administrative endpoints.
+- Restrict public opportunity listings and lookups to APPROVED opportunities.
+- Prevent opportunities that have already been reviewed from being reviewed again.
 
 ### Organization Management
 
@@ -102,6 +106,26 @@ http://localhost:8080/api/v1
 | POST | `/opportunities` | Create an opportunity |
 | PUT | `/opportunities/{id}` | Update an opportunity |
 | DELETE | `/opportunities/{id}` | Delete an opportunity |
+
+#### Opportunity Review and Administration
+
+New opportunities begin with the `PENDING` review status.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/admin/opportunities/pending` | Retrieve pending opportunities with pagination |
+| PATCH | `/admin/opportunities/{id}/approve` | Approve a pending opportunity |
+| PATCH | `/admin/opportunities/{id}/reject` | Reject a pending opportunity |
+
+Review status lifecycle:
+
+- `PENDING`: Awaiting review.
+- `APPROVED`: Accepted and visible through public opportunity endpoints.
+- `REJECTED`: Not approved and hidden from public opportunity endpoints.
+
+Public opportunity listings and individual opportunity lookups return only approved opportunities. Attempts to approve or reject an opportunity that has already been reviewed return `409 Conflict`.
+
+**Security note:** These administrative routes are not yet protected by authentication or role-based authorization. That remains planned work.
 
 #### Opportunity Filtering
 
@@ -219,8 +243,8 @@ The architecture will evolve as the project develops.
 ### Planned Improvements
 
 - Eligibility and matching services.
-- Authentication and admin permissions.
-- Opportunity verification.
+- Authentication and role-based admin permissions.
+- Expanded opportunity verification and moderation tools.
 - External data integrations.
 - Frontend development.
 - Backend and frontend deployment.
@@ -233,6 +257,6 @@ The architecture diagram will be updated whenever the actual implementation chan
 
 ## Project Status
 
-LaunchPath currently has a functional Spring Boot backend with PostgreSQL persistence, REST APIs, organization-opportunity relationships, filtering, validation, and automated tests.
+LaunchPath currently has a functional Spring Boot backend with PostgreSQL persistence, REST APIs, organization-opportunity relationships, pagination, filtering, sorting, opportunity review and moderation, validation, and automated tests.
 
 Development is ongoing.

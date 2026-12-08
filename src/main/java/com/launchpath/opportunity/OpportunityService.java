@@ -6,6 +6,7 @@ import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
 import com.launchpath.organization.Organization;
 import com.launchpath.organization.OrganizationNotFoundException;
 import com.launchpath.organization.OrganizationRepository;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -36,7 +37,6 @@ public class OpportunityService {
             OpportunityType opportunityType,
             WorkMode workMode,
             AvailabilityStatus availabilityStatus) {
-
         return findAll(
                 page,
                 size,
@@ -73,43 +73,14 @@ public class OpportunityService {
                 Sort.by(sortDirection, sortBy)
         );
 
-        Page<Opportunity> opportunities;
-
-        if (opportunityType != null
-                && workMode != null
-                && availabilityStatus != null) {
-            opportunities =
-                    repository.findByOpportunityTypeAndWorkModeAndAvailabilityStatus(
-                            opportunityType, workMode, availabilityStatus, pageable
-                    );
-        } else if (opportunityType != null && workMode != null) {
-            opportunities = repository.findByOpportunityTypeAndWorkMode(
-                    opportunityType, workMode, pageable
-            );
-        } else if (opportunityType != null && availabilityStatus != null) {
-            opportunities =
-                    repository.findByOpportunityTypeAndAvailabilityStatus(
-                            opportunityType, availabilityStatus, pageable
-                    );
-        } else if (workMode != null && availabilityStatus != null) {
-            opportunities = repository.findByWorkModeAndAvailabilityStatus(
-                    workMode, availabilityStatus, pageable
-            );
-        } else if (opportunityType != null) {
-            opportunities = repository.findByOpportunityType(
-                    opportunityType, pageable
-            );
-        } else if (workMode != null) {
-            opportunities = repository.findByWorkMode(
-                    workMode, pageable
-            );
-        } else if (availabilityStatus != null) {
-            opportunities = repository.findByAvailabilityStatus(
-                    availabilityStatus, pageable
-            );
-        } else {
-            opportunities = repository.findAll(pageable);
-        }
+        Page<Opportunity> opportunities =
+                repository.findByFiltersAndReviewStatus(
+                        ReviewStatus.APPROVED,
+                        opportunityType,
+                        workMode,
+                        availabilityStatus,
+                        pageable
+                );
 
         Page<OpportunityResponse> responsePage =
                 opportunities.map(OpportunityResponse::from);
@@ -117,22 +88,78 @@ public class OpportunityService {
         return PageResponse.from(responsePage);
     }
 
+    // Administrative review: retrieve opportunities awaiting review.
+
+    @Transactional(readOnly = true)
+    public PageResponse<OpportunityResponse> findPending(
+            int page,
+            int size) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "id")
+        );
+
+        Page<OpportunityResponse> responsePage =
+                repository.findByReviewStatus(
+                        ReviewStatus.PENDING,
+                        pageable
+                ).map(OpportunityResponse::from);
+
+        return PageResponse.from(responsePage);
+    }
+
+    // Administrative review: approve a pending opportunity.
+
+    @Transactional
+    public OpportunityResponse approve(UUID id) {
+        Opportunity opportunity = findPendingOpportunity(id);
+        opportunity.approve();
+        return OpportunityResponse.from(opportunity);
+    }
+
+    // Administrative review: reject a pending opportunity.
+
+    @Transactional
+    public OpportunityResponse reject(UUID id) {
+        Opportunity opportunity = findPendingOpportunity(id);
+        opportunity.reject();
+        return OpportunityResponse.from(opportunity);
+    }
+
+    private Opportunity findPendingOpportunity(UUID id) {
+        return repository.findByIdAndReviewStatus(
+                id,
+                ReviewStatus.PENDING
+        ).orElseThrow(() -> new IllegalStateException(
+                "Opportunity " + id + " does not exist or is not pending review"
+        ));
+    }
+
     @Transactional(readOnly = true)
     public OpportunityResponse findById(UUID id) {
-        Opportunity opportunity = repository.findById(id)
-                .orElseThrow(() -> new OpportunityNotFoundException(id));
+        Opportunity opportunity = repository.findByIdAndReviewStatus(
+                id,
+                ReviewStatus.APPROVED
+        ).orElseThrow(() -> new OpportunityNotFoundException(id));
 
         return OpportunityResponse.from(opportunity);
     }
 
     @Transactional(readOnly = true)
-    public List<OpportunityResponse> findByOrganizationId(UUID organizationId) {
+    public List<OpportunityResponse> findByOrganizationId(
+            UUID organizationId) {
+
         organizationRepository.findById(organizationId)
                 .orElseThrow(() ->
                         new OrganizationNotFoundException(organizationId)
                 );
 
-        return repository.findByOrganization_Id(organizationId)
+        return repository.findByOrganization_IdAndReviewStatus(
+                        organizationId,
+                        ReviewStatus.APPROVED
+                )
                 .stream()
                 .map(OpportunityResponse::from)
                 .toList();

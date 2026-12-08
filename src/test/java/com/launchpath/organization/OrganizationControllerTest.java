@@ -129,6 +129,7 @@ class OrganizationControllerTest {
                 com.launchpath.opportunity.OpportunityType.INTERNSHIP,
                 com.launchpath.opportunity.WorkMode.HYBRID,
                 com.launchpath.opportunity.AvailabilityStatus.UNKNOWN,
+                com.launchpath.opportunity.ReviewStatus.PENDING,
                 "LaunchPath Test Organization",
                 "https://example.com/apply",
                 LocalDate.of(2027, 6, 1)

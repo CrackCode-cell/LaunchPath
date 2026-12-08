@@ -48,6 +48,7 @@ class OpportunityControllerTest {
                 OpportunityType.INTERNSHIP,
                 WorkMode.HYBRID,
                 AvailabilityStatus.UNKNOWN,
+                ReviewStatus.PENDING,
                 "LaunchPath Test Company",
                 "https://example.com/internship",
                 LocalDate.of(2027, 3, 15)
@@ -152,6 +153,7 @@ class OpportunityControllerTest {
                 OpportunityType.RESEARCH,
                 WorkMode.REMOTE,
                 AvailabilityStatus.OPEN,
+                ReviewStatus.PENDING,
                 "LaunchPath Test Company",
                 "https://example.com/research",
                 LocalDate.of(2027, 3, 15)

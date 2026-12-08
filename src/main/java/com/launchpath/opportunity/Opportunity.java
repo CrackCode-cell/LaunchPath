@@ -35,6 +35,10 @@ public class Opportunity {
     @Column(name = "availability_status", nullable = false)
     private AvailabilityStatus availabilityStatus = AvailabilityStatus.UNKNOWN;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "review_status", nullable = false)
+    private ReviewStatus reviewStatus = ReviewStatus.PENDING;
+
     // Temporary legacy field. We will remove it after migrating existing data.
     @Column(name = "organization_name", nullable = false)
     private String organizationName;
@@ -51,6 +55,13 @@ public class Opportunity {
     private LocalDate deadline;
 
     protected Opportunity() {
+    }
+
+    @PrePersist
+    protected void setDefaultReviewStatus() {
+        if (reviewStatus == null) {
+            reviewStatus = ReviewStatus.PENDING;
+        }
     }
 
     // Existing constructor retained for compatibility with current code and tests.
@@ -102,6 +113,10 @@ public class Opportunity {
         return availabilityStatus;
     }
 
+    public ReviewStatus getReviewStatus() {
+        return reviewStatus;
+    }
+
     public String getOrganizationName() {
         if (organization != null) {
             return organization.getName();
@@ -122,13 +137,20 @@ public class Opportunity {
         return deadline;
     }
 
-    // Connect this opportunity to an Organization entity.
     public void setOrganization(Organization organization) {
         this.organization = organization;
 
         if (organization != null) {
             this.organizationName = organization.getName();
         }
+    }
+
+    public void approve() {
+        this.reviewStatus = ReviewStatus.APPROVED;
+    }
+
+    public void reject() {
+        this.reviewStatus = ReviewStatus.REJECTED;
     }
 
     public void updateDetails(
