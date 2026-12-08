@@ -36,29 +36,30 @@ public class OpportunityController {
             WorkMode workMode,
             @RequestParam(required = false)
             AvailabilityStatus availabilityStatus,
+            @RequestParam(required = false)
+            String search,
             @RequestParam(defaultValue = "title")
             @Pattern(regexp = "title|deadline") String sortBy,
             @RequestParam(defaultValue = "asc")
             @Pattern(regexp = "(?i)(asc|desc)") String direction) {
 
-        if ("title".equals(sortBy) && "asc".equalsIgnoreCase(direction)) {
+        if (search == null || search.isBlank()) {
+            if ("title".equals(sortBy) && "asc".equalsIgnoreCase(direction)) {
+                return service.findAll(
+                        page, size, opportunityType,
+                        workMode, availabilityStatus
+                );
+            }
+
             return service.findAll(
-                    page,
-                    size,
-                    opportunityType,
-                    workMode,
-                    availabilityStatus
+                    page, size, opportunityType,
+                    workMode, availabilityStatus, sortBy, direction
             );
         }
 
         return service.findAll(
-                page,
-                size,
-                opportunityType,
-                workMode,
-                availabilityStatus,
-                sortBy,
-                direction
+                page, size, opportunityType,
+                workMode, availabilityStatus, search, sortBy, direction
         );
     }
 

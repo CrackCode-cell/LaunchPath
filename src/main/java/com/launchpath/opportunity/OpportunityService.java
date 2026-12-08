@@ -38,13 +38,8 @@ public class OpportunityService {
             WorkMode workMode,
             AvailabilityStatus availabilityStatus) {
         return findAll(
-                page,
-                size,
-                opportunityType,
-                workMode,
-                availabilityStatus,
-                "title",
-                "asc"
+                page, size, opportunityType, workMode,
+                availabilityStatus, null, "title", "asc"
         );
     }
 
@@ -55,6 +50,22 @@ public class OpportunityService {
             OpportunityType opportunityType,
             WorkMode workMode,
             AvailabilityStatus availabilityStatus,
+            String sortBy,
+            String direction) {
+        return findAll(
+                page, size, opportunityType, workMode,
+                availabilityStatus, null, sortBy, direction
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OpportunityResponse> findAll(
+            int page,
+            int size,
+            OpportunityType opportunityType,
+            WorkMode workMode,
+            AvailabilityStatus availabilityStatus,
+            String search,
             String sortBy,
             String direction) {
 
@@ -68,19 +79,34 @@ public class OpportunityService {
                 Sort.Direction.fromString(direction);
 
         Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(sortDirection, sortBy)
+                page, size, Sort.by(sortDirection, sortBy)
         );
 
-        Page<Opportunity> opportunities =
-                repository.findByFiltersAndReviewStatus(
-                        ReviewStatus.APPROVED,
-                        opportunityType,
-                        workMode,
-                        availabilityStatus,
-                        pageable
-                );
+        String normalizedSearch =
+                search == null || search.isBlank()
+                        ? null
+                        : search.trim();
+
+        Page<Opportunity> opportunities;
+
+        if (normalizedSearch == null) {
+            opportunities = repository.findByFiltersAndReviewStatus(
+                    ReviewStatus.APPROVED,
+                    opportunityType,
+                    workMode,
+                    availabilityStatus,
+                    pageable
+            );
+        } else {
+            opportunities = repository.findByFiltersAndSearchAndReviewStatus(
+                    ReviewStatus.APPROVED,
+                    opportunityType,
+                    workMode,
+                    availabilityStatus,
+                    normalizedSearch,
+                    pageable
+            );
+        }
 
         Page<OpportunityResponse> responsePage =
                 opportunities.map(OpportunityResponse::from);

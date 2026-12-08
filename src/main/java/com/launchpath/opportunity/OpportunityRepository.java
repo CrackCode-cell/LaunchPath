@@ -43,4 +43,26 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
             ReviewStatus reviewStatus,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT o FROM Opportunity o
+            WHERE o.reviewStatus = :reviewStatus
+            AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
+            AND (:workMode IS NULL OR o.workMode = :workMode)
+            AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+            AND (
+                :search IS NULL OR :search = ''
+                OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(COALESCE(o.description, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(COALESCE(o.organizationName, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+            )
+            """)
+    Page<Opportunity> findByFiltersAndSearchAndReviewStatus(
+            @Param("reviewStatus") ReviewStatus reviewStatus,
+            @Param("opportunityType") OpportunityType opportunityType,
+            @Param("workMode") WorkMode workMode,
+            @Param("availabilityStatus") AvailabilityStatus availabilityStatus,
+            @Param("search") String search,
+            Pageable pageable
+    );
 }
