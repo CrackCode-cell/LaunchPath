@@ -1,0 +1,15 @@
+.
+!.gitignore
+!pom.xml
+!src
+!src/**
+!Dockerfile
+target/
+.git/
+.env
+.env.*
+frontend/node_modules/
+frontend/dist/
+*.log
+
+src/main/resources/application-local.properties

@@ -1,5 +1,6 @@
 package com.launchpath.organization;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import com.launchpath.common.PageResponse;
 import com.launchpath.exception.GlobalExceptionHandler;
 import com.launchpath.opportunity.OpportunityService;
@@ -19,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(OrganizationController.class)
 @Import(GlobalExceptionHandler.class)
+@WithMockUser(roles = "ADMIN")
 class OrganizationSortingControllerTest {
 
     @Autowired

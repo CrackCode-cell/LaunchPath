@@ -1,5 +1,6 @@
 package com.launchpath.opportunity;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import com.launchpath.common.PageResponse;
 import com.launchpath.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(OpportunityController.class)
 @Import(GlobalExceptionHandler.class)
+@WithMockUser(roles = "ADMIN")
 class OpportunitySortingControllerTest {
 
     @Autowired
