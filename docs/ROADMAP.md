@@ -1,97 +1,125 @@
 # LaunchPath Roadmap
 
-## Current MVP Status
+This roadmap distinguishes implemented MVP functionality from future improvements.
 
-The planned 16-phase development program is complete.
+## Phase 1 — Project Foundation
+- [x] Establish the Spring Boot project.
+- [x] Set up the initial package structure.
+- [x] Configure Maven and application properties.
+- [x] Establish the initial development workflow.
 
-The current MVP includes a Spring Boot backend, PostgreSQL persistence, a React frontend, opportunity discovery, organization management, administrative review, API security, and automated tests.
+## Phase 2 — Opportunity Domain
+- [x] Create the Opportunity entity.
+- [x] Define opportunity types and related enums.
+- [x] Establish request and response DTOs.
+- [x] Define the opportunity repository.
 
-## Completed Development
+## Phase 3 — Opportunity API
+- [x] Implement opportunity endpoints.
+- [x] Add service-layer business logic.
+- [x] Add not-found handling.
+- [x] Implement create, read, update, and delete operations.
 
-### Foundation
+## Phase 4 — Service and API Structure
+- [x] Separate controller, service, and repository responsibilities.
+- [x] Add request validation.
+- [x] Add consistent exception handling.
 
-- [x] Product definition
-- [x] Architecture proposal
-- [x] Database design
-- [x] API design
-- [x] Spring Boot application setup
+## Phase 5 — Project Documentation
+- [x] Document project goals and architecture.
+- [x] Document development decisions.
+- [x] Establish project documentation structure.
 
-### Backend
+## Phase 6 — Database Integration
+- [x] Integrate PostgreSQL.
+- [x] Configure JPA persistence.
+- [x] Verify opportunity persistence.
 
-- [x] PostgreSQL configuration
-- [x] Opportunity persistence
-- [x] Organization persistence
-- [x] Opportunity CRUD operations
-- [x] Organization management
-- [x] Organization-opportunity relationship
-- [x] Request validation
-- [x] Centralized exception handling
-- [x] Unit and integration tests
+## Phase 7 — Backend Reliability
+- [x] Add backend unit tests.
+- [x] Add integration tests.
+- [x] Improve error handling and API behavior.
 
-### Opportunity Management
+## Phase 8 — Organization Domain
+- [x] Implement the Organization entity.
+- [x] Add organization repository and service.
+- [x] Add organization endpoints.
+- [x] Associate opportunities with organizations.
 
-- [x] Administrative review workflow
-- [x] Pending opportunity queue
-- [x] Approve and reject operations
-- [x] Public visibility restricted to approved opportunities
+## Phase 9 — API and Documentation Improvements
+- [x] Expand technical documentation.
+- [x] Document API behavior and data relationships.
 
-### Discovery
+## Phase 10 — Organization Management
+- [x] Create organizations.
+- [x] Retrieve organizations.
+- [x] Retrieve opportunities associated with an organization.
 
-- [x] Opportunity search
-- [x] Opportunity filters
-- [x] Combined filtering
-- [x] Pagination
-- [x] Sorting
-- [x] Organization pagination and sorting
+## Phase 11 — Organization Pagination
+- [x] Add paginated organization responses.
+- [x] Support organization result navigation.
 
-### Frontend
+## Phase 12 — Sorting
+- [x] Add opportunity sorting.
+- [x] Add organization sorting.
+- [x] Add sorting-related controller tests.
 
-- [x] React and Vite application
-- [x] Responsive interface
-- [x] Opportunity listings
-- [x] Opportunity detail view
-- [x] Search and filters
-- [x] Pagination and sorting
-- [x] Backend API integration
+## Phase 13 — Opportunity Moderation
+- [x] Introduce opportunity review statuses.
+- [x] Add pending opportunity retrieval.
+- [x] Add approval and rejection endpoints.
+- [x] Protect administrative operations.
 
-### Security and Production Preparation
+## Phase 14 — Frontend
+- [x] Build the React and Vite application.
+- [x] Integrate the frontend with the backend.
+- [x] Implement opportunity browsing.
+- [x] Add search and filtering.
+- [x] Add sorting and pagination.
+- [x] Implement opportunity detail viewing.
+- [x] Add responsive styling.
 
-- [x] Spring Security configuration
-- [x] Administrator role authorization
-- [x] HTTP Basic authentication
-- [x] BCrypt password encoding
-- [x] CORS configuration
-- [x] Environment-based production configuration
-- [x] Dockerfile
-- [x] Render blueprint
-- [x] Security integration tests
-- [x] API documentation
+## Phase 15 — Security and Deployment Preparation
+- [x] Configure Spring Security.
+- [x] Add HTTP Basic authentication.
+- [x] Configure BCrypt password encoding.
+- [x] Add role-based administrative authorization.
+- [x] Configure environment-based deployment settings.
+- [x] Add CORS configuration.
+- [x] Add Docker deployment files.
+- [x] Add Render deployment configuration.
+- [x] Add an environment variable example file.
 
-## Deferred Deployment Work
+## Phase 16 — Final MVP Verification
+- [x] Expand security integration test coverage.
+- [x] Update API documentation.
+- [x] Complete frontend lint and build verification.
+- [x] Complete MVP implementation review.
 
-The following operational work was intentionally postponed until after the local MVP build:
+---
 
-- [ ] Create hosted PostgreSQL database through Neon.
-- [ ] Configure backend hosting through Render.
-- [ ] Configure frontend hosting through Render.
-- [ ] Set production environment variables.
-- [ ] Configure production CORS and API URLs.
-- [ ] Verify the deployed application.
+## Remaining MVP Completion Work
 
-## Potential Future Improvements
+- [ ] Complete final documentation consistency review.
+- [ ] Review repository configuration and public-facing presentation.
+- [ ] Commit final documentation updates.
+- [ ] Provision hosted PostgreSQL.
+- [ ] Deploy the backend.
+- [ ] Deploy the frontend.
+- [ ] Verify production configuration and application behavior.
+- [ ] Add live deployment links and screenshots to the README.
 
-These are outside the current MVP scope:
+## Future Enhancements
 
-- [ ] Persistent student accounts and profiles.
-- [ ] Student eligibility matching.
-- [ ] Automated opportunity collection.
-- [ ] Duplicate detection and merging.
-- [ ] Application URL verification.
-- [ ] Automated expiration processing.
-- [ ] Opportunity source tracking.
-- [ ] Preparation resources.
+These are not part of the completed MVP:
+
+- [ ] Student registration and authentication.
+- [ ] Student profiles and saved opportunities.
 - [ ] Persistent administrator account management.
-- [ ] Flyway database migrations.
-- [ ] Monitoring and operational logging.
+- [ ] Automated opportunity collection from official sources.
+- [ ] Duplicate detection and review tools.
+- [ ] Automatic expiration management.
+- [ ] More advanced student eligibility matching.
+- [ ] Monitoring and operational analytics.
 
-These items are potential future enhancements, not unfinished items from the completed 16-phase development program.
+The priority is to finish, deploy, and present the existing MVP before expanding its scope.

@@ -4,141 +4,122 @@
 
 LaunchPath uses PostgreSQL as its relational database.
 
-Spring Data JPA and Hibernate handle object-relational mapping between Java entities and database records.
+Spring Data JPA and Hibernate provide object-relational mapping between Java entities and database records.
 
-The current MVP primarily models two entities:
+The current MVP centers on two primary domain entities:
 
-- Organizations
-- Opportunities
+- Organization
+- Opportunity
 
-## 2. Current Entities
+## 2. Entity Relationship
 
-### Organizations
+An organization can be associated with multiple opportunities.
 
-The Organization entity represents an organization that offers opportunities.
-
-Current fields:
-
-- `id`: UUID identifier.
-- `name`: Organization name.
-- `website`: Organization website.
-- `description`: Organization description.
-
-### Opportunities
-
-The Opportunity entity represents an internship, research position, fellowship, program, or other opportunity.
-
-Current fields include:
-
-- `id`: UUID identifier.
-- `title`: Opportunity title.
-- `description`: Opportunity description.
-- `field`: Area of work or study.
-- `opportunityType`: Opportunity category.
-- `workMode`: Remote, hybrid, on-site, or unknown.
-- `availabilityStatus`: Current availability information.
-- `reviewStatus`: Administrative review state.
-- `organizationName`: Organization name retained in the opportunity record.
-- `organization`: Associated Organization entity.
-- `applicationUrl`: External application URL.
-- `deadline`: Application deadline.
-
-## 3. Entity Relationship
-
-One organization can have multiple opportunities.
-
-Each opportunity references one organization.
-
-```mermaid
-erDiagram
-    ORGANIZATION ||--o{ OPPORTUNITY : offers
-
-    ORGANIZATION {
-        UUID id
-        string name
-        string website
-        string description
-    }
-
-    OPPORTUNITY {
-        UUID id
-        string title
-        string description
-        string field
-        string opportunity_type
-        string work_mode
-        string availability_status
-        string review_status
-        UUID organization_id
-        string application_url
-        date deadline
-    }
+```text
++----------------------+
+|      ORGANIZATION    |
++----------------------+
+| id                   |
+| name                 |
+| website              |
+| description          |
++----------------------+
+           |
+           | 1
+           |
+           | *
++----------------------+
+|      OPPORTUNITY     |
++----------------------+
+| id                   |
+| title                |
+| description          |
+| field                |
+| opportunityType      |
+| workMode             |
+| organization         |
+| organizationName     |
+| applicationUrl       |
+| deadline             |
+| availabilityStatus   |
+| reviewStatus         |
++----------------------+
 ```
 
-## 4. Enumerated Values
+The diagram is a conceptual representation of the domain model, not a replacement for the actual JPA entity definitions.
 
-The application uses Java enums to constrain several fields.
+## 3. Organization Entity
 
-### OpportunityType
+The Organization entity represents an organization offering opportunities.
 
-- `INTERNSHIP`
-- `RESEARCH`
-- `FELLOWSHIP`
-- `PROGRAM`
-- `OTHER`
+Its request and response model includes:
+- Name
+- Website
+- Description
 
-### WorkMode
+The entity also has a persistent identifier.
 
-- `REMOTE`
-- `HYBRID`
-- `ON_SITE`
-- `UNKNOWN`
+## 4. Opportunity Entity
 
-### AvailabilityStatus
+The Opportunity entity represents an opportunity displayed by LaunchPath.
 
-- `OPEN`
-- `CLOSED`
-- `EXPIRED`
-- `UNKNOWN`
+Its domain includes:
+- Title
+- Description
+- Field
+- Opportunity type
+- Work mode
+- Organization association
+- Application URL
+- Deadline
+- Availability status
+- Review status
 
-### ReviewStatus
+The organization association connects an opportunity to its organization.
 
-- `PENDING`
-- `APPROVED`
-- `REJECTED`
+A legacy `organizationName` field is retained for compatibility with the existing model. The organization relationship is the structured association.
 
-## 5. Review and Availability
+## 5. Relationship Design
 
-Review status and availability status represent different concepts.
+The primary relationship is one-to-many:
 
-Review status describes the administrative decision about whether an opportunity can be publicly listed.
+```text
+Organization 1 -------- * Opportunity
+```
 
-Availability status describes whether the opportunity is open, closed, expired, or unknown.
-
-A newly created opportunity receives `PENDING` review status.
-
-Only approved opportunities appear through public opportunity endpoints.
+This allows one organization to offer multiple opportunities while each opportunity is associated with an organization.
 
 ## 6. Persistence
 
-Spring Data JPA repositories provide database access.
+Spring Data JPA repositories provide data access.
 
-Hibernate manages entity persistence and relationships.
+Hibernate manages entity persistence and object-relational mapping.
 
-The current local and production configurations use Hibernate schema management.
+The application uses PostgreSQL for local development and is prepared for a hosted PostgreSQL database during deployment.
 
-Flyway migrations are not currently implemented.
+## 7. Database Environments
 
-## 7. Future Database Improvements
+The project distinguishes between local application data and test data.
 
-The following concepts may be introduced in future versions:
+- Local development uses the `launchpath` database.
+- Tests use the separate `launchpath_test` database.
+- Production deployment will use a separately configured hosted database.
 
-- Eligibility requirements.
-- Opportunity source records.
-- Verification history.
-- Review notes and audit history.
-- Student profiles.
+Keep environment-specific credentials outside version control.
+
+## 8. Current Scope
+
+The MVP database does not currently implement separate persistent tables for:
+- Student accounts.
 - Saved opportunities.
-- Personalized matching results.
+- Persistent administrator accounts.
+- Automated collection jobs.
+- Eligibility matching results.
 
-These are proposed extensions and are not represented as implemented tables in the current MVP.
+These may be considered in future versions.
+
+## 9. Future Database Considerations
+
+Future extensions may introduce student profiles, saved opportunities, ingestion records, or additional moderation metadata.
+
+New tables and relationships should be introduced only when the corresponding application functionality is implemented.

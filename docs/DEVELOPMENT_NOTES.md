@@ -1,171 +1,159 @@
-# LaunchPath — Development Notes
+# LaunchPath Development Notes
 
-## Purpose
+## 1. Project Summary
 
-This document records the technical decisions, implementation lessons, and current limitations encountered while developing LaunchPath.
+LaunchPath is a full-stack opportunity discovery platform for high-school seniors and early-year college students.
 
-The goal is to understand why particular implementation choices were made rather than simply knowing what the code does.
+The MVP includes a Spring Boot backend, PostgreSQL persistence, a React frontend, organization management, opportunity discovery, and administrative moderation.
 
-## 1. Why I Chose Spring Boot
+## 2. Technology Stack
 
-I chose Java and Spring Boot because I wanted to build a backend that demonstrates practical object-oriented programming, REST API development, and database interaction.
+### Backend
+- Java 17
+- Spring Boot 3.4.4
+- Spring Web
+- Spring Data JPA
+- Spring Security
+- Jakarta Validation
+- Maven
 
-Spring Boot provides a structured environment for developing backend applications while handling much of the underlying infrastructure.
+### Database
+- PostgreSQL
+- Hibernate
 
-It also gives me the opportunity to understand how controllers, services, repositories, and entities work together.
+### Frontend
+- React 19
+- Vite 8
+- JavaScript
+- CSS
 
-## 2. Layered Architecture
+### Testing
+- JUnit 5
+- Mockito
+- Spring Boot Test
+- MockMvc
 
-LaunchPath separates responsibilities across several backend layers:
+## 3. Backend Package Organization
 
-- **Controllers:** Handle incoming HTTP requests and return API responses.
-- **Services:** Coordinate operations and application business logic.
-- **Repositories:** Handle database access.
-- **Entities:** Represent persistent database objects.
-- **DTOs:** Define the information exchanged through the API.
+The backend uses domain-oriented packages.
 
-For example, the controller does not need to know how an opportunity is stored in the database. It delegates the operation to the service layer.
+Important areas include:
 
-This separation makes the code easier to maintain and test.
+```text
+com.launchpath
+├── common
+├── config
+├── exception
+├── opportunity
+└── organization
+```
 
-## 3. Why I Use UUIDs
+The opportunity domain contains its controller, service, repository, entity, DTOs, enums, and administrative controller.
 
-Opportunity and organization records use UUID identifiers.
+The organization domain contains its entity, controller, service, repository, and DTOs.
 
-UUIDs provide unique identifiers without relying on a single sequential database sequence.
+## 4. Architectural Decisions
 
-They are useful for identifying resources through REST endpoints and representing relationships between entities.
+### Layered architecture
 
-## 4. Why I Use Enums
+The backend separates HTTP handling, business logic, and persistence.
 
-OpportunityType, WorkMode, AvailabilityStatus, and ReviewStatus are represented using Java enums.
+This improves maintainability and makes individual components easier to test.
 
-This restricts these fields to predefined values and helps prevent inconsistent data.
+### DTO-based API boundaries
 
-For example, work arrangements use values such as:
+Request and response DTOs separate external API contracts from JPA entities.
 
-- `REMOTE`
-- `HYBRID`
-- `ON_SITE`
-- `UNKNOWN`
+### Separate organization records
 
-Enum values are persisted as strings rather than ordinal numbers, making database values easier to interpret.
+Organizations are modeled independently from opportunities. This supports multiple opportunities associated with one organization.
 
-## 5. Why I Use DTOs
+### Administrative moderation
 
-LaunchPath uses separate request and response objects rather than exposing database entities directly through every API endpoint.
+New opportunities enter a pending review state. Administrative approval controls whether an opportunity appears in public discovery.
 
-Examples include:
+### Pagination and sorting
 
-- `CreateOpportunityRequest`
-- `UpdateOpportunityRequest`
-- `CreateOrganizationRequest`
-- `OpportunityResponse`
-- `OrganizationResponse`
+Collection endpoints support paginated retrieval and sorting to make larger result sets manageable.
 
-This separation gives the API control over which information it accepts and returns.
+## 5. Security Decisions
 
-## 6. Organization Relationships
-
-An opportunity references an organization through a JPA many-to-one relationship.
-
-This avoids treating organization information as entirely independent text on every opportunity.
-
-The service layer verifies that the referenced organization exists before creating or updating an opportunity.
-
-## 7. Pagination and Sorting
-
-Collection endpoints use Spring Data pagination.
-
-Instead of returning every opportunity or organization in one response, the API returns a specific page of results.
-
-Opportunity sorting supports title and deadline.
-
-Organization sorting supports name.
-
-Pagination metadata is returned through the custom `PageResponse` DTO.
-
-## 8. Search and Filtering
-
-The opportunity listing endpoint supports:
-
-- Filtering by opportunity type.
-- Filtering by work mode.
-- Filtering by availability status.
-- Combining multiple filters.
-- Searching titles, descriptions, and organization names.
-- Sorting and pagination.
-
-When multiple filters are supplied, an opportunity must satisfy all supplied filter conditions.
-
-## 9. Input Validation and Error Handling
-
-Request DTOs use Jakarta Validation annotations.
-
-Examples include:
-
-- `@NotBlank` for required text.
-- `@NotNull` for required values.
-- `@Size` for maximum text lengths.
-
-The application also uses centralized exception handling to produce consistent API error responses.
-
-## 10. Security
-
-Spring Security protects administrator operations.
-
-The current configuration uses:
-
-- Stateless HTTP Basic authentication.
+The backend uses Spring Security with:
+- HTTP Basic authentication.
 - BCrypt password encoding.
-- An in-memory administrator account.
-- Role-based authorization for write and review operations.
+- Stateless REST API configuration.
+- Administrator role authorization.
+- Environment-based administrator credentials.
 
-Public GET endpoints remain accessible without administrator credentials.
+The current administrator configuration is in-memory. Persistent account management is a future improvement.
 
-The current MVP does not include persistent student accounts or a full user-management system.
+## 6. Local Development
 
-## 11. Testing
+Backend:
 
-The project uses JUnit 5, Mockito, Spring Boot Test, and MockMvc.
+```bash
+./mvnw spring-boot:run
+```
 
-The test suite includes:
+Backend tests:
 
-- Service-layer unit tests.
-- Controller tests.
-- PostgreSQL integration tests.
-- Organization integration tests.
-- Security integration tests.
+```bash
+./mvnw test
+```
 
-A successful Maven test run verifies the automated tests in the configured test environment. Manual end-to-end checks remain useful for verifying the complete user experience.
+Frontend:
 
-## 12. Current Limitations
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-The current MVP does not implement:
+Frontend checks:
 
-- Student registration and persistent student profiles.
-- Personalized eligibility matching.
-- Automated opportunity collection from external sources.
-- Duplicate detection and merging.
-- Automated application URL verification.
-- Automated expiration processing.
-- Persistent multi-user administrator management.
-- Flyway database migrations.
+```bash
+npm run lint
+npm run build
+```
 
-These are possible future improvements rather than completed features.
+## 7. Database Notes
 
-## 13. Development Approach
+Local development uses PostgreSQL database `launchpath`.
 
-My approach was to develop LaunchPath incrementally.
+Automated tests use the separate `launchpath_test` database.
 
-For each component, I aimed to understand:
+Local credentials and environment-specific configuration should not be committed.
 
-1. What problem the component solves.
-2. Why it belongs in its particular layer.
-3. How it communicates with other components.
-4. How the implementation can be tested.
-5. What limitations remain.
+## 8. Deployment Preparation
 
-I used Maven builds, automated tests, frontend linting, and production builds to verify development changes.
+The repository includes:
+- Dockerfile.
+- `.dockerignore`.
+- `.env.example`.
+- `render.yaml`.
+- Deployment documentation.
 
-The goal was not simply to finish a project, but to understand the engineering decisions behind it and be able to explain how the system works.
+These files prepare the project for deployment. They do not indicate that the application is already running in production.
+
+## 9. Current Limitations
+
+The current MVP does not include:
+- Student account management.
+- Saved opportunities.
+- Persistent administrator accounts.
+- Automated opportunity ingestion.
+- Automated duplicate detection.
+- Automated eligibility matching.
+- Production monitoring.
+
+## 10. Development Priorities
+
+The next priorities are:
+1. Complete documentation consistency review.
+2. Review repository security and configuration.
+3. Commit final documentation changes.
+4. Deploy the backend and database.
+5. Deploy the frontend.
+6. Verify the live application.
+
+Future feature development should follow after the MVP is deployed and reviewed.

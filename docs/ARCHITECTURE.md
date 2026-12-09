@@ -1,148 +1,157 @@
-# LaunchPath — System Architecture
+# LaunchPath Architecture
 
 ## 1. Overview
 
-LaunchPath is a full-stack application built with a React frontend and a Java Spring Boot backend.
+LaunchPath is a full-stack application built around a Spring Boot REST API, PostgreSQL database, and React frontend.
 
-The backend uses a layered architecture to separate HTTP handling, business logic, database access, and persistent entities.
+The backend follows a layered architecture. The frontend communicates with the backend through HTTP requests rather than accessing the database directly.
 
-The application currently runs as a modular monolith rather than a collection of microservices.
-
-## 2. Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Java 17 | Main programming language |
-| Spring Boot 3.4.4 | Backend framework |
-| Maven | Build and dependency management |
-| Spring Web | REST API development |
-| Spring Data JPA | Database persistence |
-| Hibernate / JPA | Object-relational mapping |
-| Jakarta Validation | Request validation |
-| Spring Security | Authentication and authorization |
-| PostgreSQL | Relational database |
-| React 19 | Frontend interface |
-| Vite | Frontend development and build tooling |
-| JavaScript | Frontend programming language |
-| CSS | Frontend styling |
-| JUnit 5 / Mockito | Automated testing |
-| Docker | Backend containerization |
-
-## 3. High-Level Architecture
-
-```mermaid
-flowchart TD
-    A[React Frontend] --> B[REST API]
-    B --> C[Spring Security]
-    C --> D[Controllers]
-    D --> E[Service Layer]
-    E --> F[Repository Layer]
-    F --> G[(PostgreSQL)]
-```
-
-## 4. Backend Request Flow
-
-1. The frontend sends an HTTP request.
-2. Spring Security evaluates access to the requested endpoint.
-3. The controller receives and validates the request.
-4. The service applies application and business logic.
-5. The repository communicates with PostgreSQL.
-6. The service converts entities into response DTOs.
-7. The controller returns the API response.
-
-## 5. Backend Package Structure
+## 2. High-Level Architecture
 
 ```text
-src/main/java/com/launchpath/
-├── LaunchPathApplication.java
-├── common/
-│   └── PageResponse.java
-├── config/
-│   ├── CorsConfig.java
-│   └── SecurityConfig.java
-├── exception/
-│   └── GlobalExceptionHandler.java
-├── opportunity/
-│   ├── AdminOpportunityController.java
-│   ├── AvailabilityStatus.java
-│   ├── Opportunity.java
-│   ├── OpportunityController.java
-│   ├── OpportunityNotFoundException.java
-│   ├── OpportunityRepository.java
-│   ├── OpportunityResponse.java
-│   ├── OpportunityService.java
-│   ├── OpportunityType.java
-│   ├── ReviewStatus.java
-│   ├── WorkMode.java
-│   └── dto/
-│       ├── CreateOpportunityRequest.java
-│       └── UpdateOpportunityRequest.java
-└── organization/
-    ├── Organization.java
-    ├── OrganizationController.java
-    ├── OrganizationNotFoundException.java
-    ├── OrganizationRepository.java
-    ├── OrganizationResponse.java
-    ├── OrganizationService.java
-    └── dto/
-        └── CreateOrganizationRequest.java
+                 User
+                   |
+                   v
+             React Frontend
+                   |
+             HTTP Requests
+                   |
+                   v
+           Spring Boot REST API
+                   |
+                   v
+             Controllers
+                   |
+                   v
+               Services
+                   |
+                   v
+             Repositories
+                   |
+                   v
+              PostgreSQL
 ```
 
-## 6. Layer Responsibilities
+## 3. Backend Architecture
 
-| Layer | Responsibility |
-|---|---|
-| Controller | Handles HTTP requests, parameters, validation, and responses |
-| Service | Coordinates operations and applies business rules |
-| Repository | Provides database access through Spring Data JPA |
-| Entity | Represents persistent application data |
-| DTO | Defines the data accepted and returned by the API |
-| Configuration | Defines security and CORS behavior |
-| Exception handler | Converts application exceptions into API error responses |
+The backend is organized by application domain and responsibility.
 
-## 7. Database Relationships
+### Controller Layer
 
-An organization can have multiple opportunities.
+Controllers expose REST endpoints and handle incoming HTTP requests.
 
-Each opportunity references an organization.
+Responsibilities:
+- Map HTTP requests to application operations.
+- Receive request DTOs.
+- Return response DTOs.
+- Delegate business logic to services.
 
-The relationship is represented through a JPA many-to-one association.
+### Service Layer
 
-## 8. Security Architecture
+Services contain application logic.
 
-Spring Security uses stateless HTTP Basic authentication.
+Responsibilities:
+- Coordinate business operations.
+- Apply opportunity and organization rules.
+- Manage opportunity review transitions.
+- Coordinate repository operations.
 
-- Public GET endpoints allow unauthenticated access.
-- Opportunity creation, updating, and deletion require the `ADMIN` role.
-- Organization creation requires the `ADMIN` role.
-- Administrative review endpoints require the `ADMIN` role.
-- Passwords are encoded using BCrypt.
+### Repository Layer
 
-The current administrator is configured in memory. Persistent user accounts are outside the current MVP scope.
+Repositories use Spring Data JPA to access persisted data.
 
-## 9. Testing Architecture
+Responsibilities:
+- Retrieve entities.
+- Save and update records.
+- Delete records.
+- Support query and filtering operations.
 
-The test suite includes:
+### DTOs
 
-- Service-layer unit tests.
-- Controller tests using MockMvc.
-- PostgreSQL integration tests.
-- Security integration tests.
+Request and response DTOs define the API boundary.
 
-The test profile uses a separate database from local development.
+They help separate external API contracts from internal persistence entities and support request validation.
 
-## 10. Current Scope and Limitations
+### Exception Handling
 
-The current architecture supports opportunity discovery, organization management, administrative review, and API security.
+The common exception-handling package provides centralized API error handling.
 
-The following capabilities are not implemented:
+## 4. Domain Structure
 
-- Student accounts and profiles.
-- Personalized eligibility matching.
-- Automated external opportunity collection.
-- Duplicate detection and merging.
-- Automated application URL verification.
-- Database schema migrations through Flyway.
-- Persistent multi-user administrator management.
+### Opportunity
 
-These are possible future improvements rather than features of the current MVP.
+Represents an opportunity available for discovery.
+
+It includes information such as its title, description, field, type, work mode, organization association, application URL, deadline, availability, and review status.
+
+### Organization
+
+Represents an organization associated with opportunities.
+
+An organization can be associated with multiple opportunities.
+
+## 5. Frontend Architecture
+
+The frontend uses React and Vite.
+
+The main application is organized around:
+- Application entry point.
+- Main application component.
+- API integration module.
+- Shared styling.
+- Static assets.
+
+The frontend requests data from the Spring Boot API and presents opportunity information to users.
+
+## 6. Security Architecture
+
+Spring Security protects application operations.
+
+Current security design includes:
+- HTTP Basic authentication.
+- BCrypt password encoding.
+- Stateless request handling.
+- Administrator role authorization.
+- Public GET access for discovery endpoints.
+- Protected administrative and write operations.
+- CORS configuration.
+
+The current administrator account configuration is in-memory and environment-based. Persistent user management is not implemented.
+
+## 7. Testing Architecture
+
+The backend uses:
+- JUnit 5.
+- Mockito.
+- Spring Boot Test.
+- MockMvc.
+
+Test coverage includes service behavior, controller behavior, persistence integration, sorting, and security.
+
+## 8. Deployment Preparation
+
+The repository includes deployment preparation such as:
+- Dockerfile.
+- Docker ignore configuration.
+- Environment variable example file.
+- Render blueprint.
+- Deployment documentation.
+
+These files prepare the project for deployment but do not mean a public production deployment is already active.
+
+## 9. Design Principles
+
+The architecture emphasizes:
+- Separation of concerns.
+- Maintainable domain organization.
+- Clear API boundaries.
+- Reusable service logic.
+- Persistent relational data.
+- Explicit authorization boundaries.
+- Testable backend components.
+
+## 10. Future Architectural Extensions
+
+Potential future improvements include persistent administrator accounts, student accounts, automated opportunity collection, and more advanced eligibility matching.
+
+These are outside the current MVP architecture.

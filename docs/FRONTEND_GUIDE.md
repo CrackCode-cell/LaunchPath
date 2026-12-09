@@ -1,73 +1,48 @@
 # LaunchPath Frontend Guide
 
-## 1. Technology
+## 1. Overview
 
-The frontend is built using:
+The LaunchPath frontend is built with React and Vite.
+
+It provides the user-facing opportunity discovery experience and communicates with the Spring Boot backend through HTTP requests.
+
+## 2. Technology
 
 - React 19
-- Vite
+- Vite 8
 - JavaScript
 - CSS
 - Fetch API
 
-The frontend communicates with the Spring Boot REST API.
+## 3. Project Structure
 
-## 2. Local Development
+```text
+frontend/
+├── src/
+│   ├── api/
+│   │   └── opportunityApi.js
+│   ├── assets/
+│   ├── App.css
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── package.json
+└── ...
+```
 
-Start the Spring Boot backend on port `8080`.
+## 4. Setup
 
-In another terminal:
+Requirements:
+- Node.js.
+- npm.
+- A running LaunchPath backend for API-connected functionality.
+
+From the repository root:
 
 ```bash
 cd frontend
-npm ci
-npm run dev
+npm install
 ```
-
-Open:
-
-`http://localhost:5173`
-
-Vite proxies local API requests through `/api` to the backend.
-
-## 3. Implemented Features
-
-The frontend supports:
-
-- Browsing approved opportunities.
-- Searching opportunity titles, descriptions, and organizations.
-- Filtering by opportunity type.
-- Filtering by work mode.
-- Filtering by availability.
-- Sorting by title or deadline.
-- Navigating paginated results.
-- Viewing opportunity details.
-- Following external application links.
-- Clearing search and filter selections.
-- Displaying loading, error, and empty-result states.
-
-## 4. API Integration
-
-The frontend communicates with the following public endpoints:
-
-- `GET /api/v1/opportunities`
-- `GET /api/v1/opportunities/{id}`
-
-Search, filtering, sorting, and pagination are handled by the backend.
-
-The API helper is located at:
-
-`frontend/src/api/opportunityApi.js`
-
-## 5. API Base URL
-
-For local development, the Vite proxy forwards `/api` requests to the local backend.
-
-For a deployed frontend, `VITE_API_BASE_URL` configures the backend API base URL.
-
-The production value should point to the deployed backend.
-
-## 6. Frontend Commands
 
 Start the development server:
 
@@ -75,7 +50,50 @@ Start the development server:
 npm run dev
 ```
 
-Run ESLint:
+Vite prints the local development URL in the terminal.
+
+## 5. Backend Integration
+
+The frontend communicates with the Spring Boot REST API.
+
+The API integration module is located at:
+
+```text
+src/api/opportunityApi.js
+```
+
+The backend API base path is:
+
+```text
+/api/v1
+```
+
+The frontend must be configured to communicate with the correct backend address for the current environment.
+
+Use the existing API integration configuration as the source of truth when changing local or production API addresses.
+
+## 6. Current Frontend Functionality
+
+The current interface supports:
+- Opportunity browsing.
+- Search.
+- Opportunity filtering.
+- Sorting.
+- Pagination.
+- Opportunity detail viewing.
+- Responsive styling.
+
+The frontend is focused on public opportunity discovery. Administrative moderation is handled through protected backend API endpoints; a dedicated admin frontend is not claimed as part of the current MVP.
+
+## 7. Available Scripts
+
+Run the development server:
+
+```bash
+npm run dev
+```
+
+Run lint checks:
 
 ```bash
 npm run lint
@@ -87,14 +105,28 @@ Create a production build:
 npm run build
 ```
 
-Preview the production build locally:
+## 8. Frontend and Backend Responsibilities
 
-```bash
-npm run preview
-```
+The frontend:
+- Presents opportunity information.
+- Collects search and filter input.
+- Requests data from the API.
+- Displays paginated results and details.
 
-## 7. Current Scope
+The backend:
+- Validates requests.
+- Applies application logic.
+- Enforces authorization.
+- Retrieves and persists database records.
+- Returns API responses.
 
-The current frontend focuses on public opportunity discovery.
+## 9. Future Improvements
 
-Administrator management is performed through protected backend API endpoints. A complete administrator dashboard and persistent student account interface are not part of the current MVP.
+Potential frontend extensions include:
+- Student accounts.
+- Saved opportunities.
+- Personalized opportunity recommendations.
+- Student dashboards.
+- Dedicated administrator interface.
+
+These features are not currently implemented.

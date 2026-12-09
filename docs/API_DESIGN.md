@@ -1,76 +1,126 @@
 # LaunchPath API Design
 
-## Overview
+## 1. Purpose
 
-LaunchPath exposes a REST API under the `/api/v1` prefix.
+The LaunchPath API provides the application interface for opportunity discovery, organization management, and administrative moderation.
 
-The API supports opportunity discovery, organization information, and administrative opportunity management.
+The backend is implemented with Spring Boot and exposes versioned REST endpoints.
 
-The implementation uses Spring MVC controllers, request and response DTOs, service-layer business logic, and centralized exception handling.
+## 2. API Base Path
 
-## Public Endpoints
+```text
+/api/v1
+```
 
-| Method | Endpoint | Purpose |
+## 3. Design Approach
+
+The API follows REST-oriented conventions:
+
+- GET retrieves resources.
+- POST creates resources.
+- PUT updates existing resources.
+- PATCH applies targeted state changes.
+- DELETE removes resources.
+
+Controllers handle HTTP communication, services implement application logic, and repositories manage persistence.
+
+## 4. Opportunity Resources
+
+The opportunity resource represents an internship or other early-career opportunity.
+
+Core operations:
+
+| Operation | Method | Endpoint |
 |---|---|---|
-| GET | `/api/v1/opportunities` | Browse approved opportunities |
-| GET | `/api/v1/opportunities/{id}` | Retrieve an approved opportunity |
-| GET | `/api/v1/organizations` | Browse organizations |
-| GET | `/api/v1/organizations/{id}` | Retrieve an organization |
-| GET | `/api/v1/organizations/{organizationId}/opportunities` | Browse an organization's approved opportunities |
+| List opportunities | GET | `/api/v1/opportunities` |
+| Retrieve opportunity | GET | `/api/v1/opportunities/{id}` |
+| Create opportunity | POST | `/api/v1/opportunities` |
+| Update opportunity | PUT | `/api/v1/opportunities/{id}` |
+| Delete opportunity | DELETE | `/api/v1/opportunities/{id}` |
 
-## Administrator Endpoints
+The listing endpoint supports:
+- Pagination.
+- Search.
+- Opportunity type filtering.
+- Work mode filtering.
+- Availability filtering.
+- Sorting.
 
-| Method | Endpoint | Purpose |
+Public opportunity discovery is limited to approved opportunities.
+
+## 5. Organization Resources
+
+Organizations provide a structured way to associate opportunities with the organizations offering them.
+
+| Operation | Method | Endpoint |
 |---|---|---|
-| POST | `/api/v1/opportunities` | Create an opportunity |
-| PUT | `/api/v1/opportunities/{id}` | Update an opportunity |
-| DELETE | `/api/v1/opportunities/{id}` | Delete an opportunity |
-| POST | `/api/v1/organizations` | Create an organization |
-| GET | `/api/v1/admin/opportunities/pending` | View pending opportunities |
-| PATCH | `/api/v1/admin/opportunities/{id}/approve` | Approve an opportunity |
-| PATCH | `/api/v1/admin/opportunities/{id}/reject` | Reject an opportunity |
+| Create organization | POST | `/api/v1/organizations` |
+| List organizations | GET | `/api/v1/organizations` |
+| Retrieve organization | GET | `/api/v1/organizations/{id}` |
+| List organization opportunities | GET | `/api/v1/organizations/{organizationId}/opportunities` |
 
-## Discovery Parameters
+Organization listings support pagination and sorting.
 
-The opportunity listing endpoint supports:
+## 6. Administrative Review Resources
 
-- Pagination through `page` and `size`.
-- Filtering through `opportunityType`, `workMode`, and `availabilityStatus`.
-- Search through `search`.
-- Sorting through `sortBy` and `direction`.
+The moderation API separates opportunity submission from public availability.
 
-Search covers opportunity titles, descriptions, and organization names.
+| Operation | Method | Endpoint |
+|---|---|---|
+| List pending opportunities | GET | `/api/v1/admin/opportunities/pending` |
+| Approve opportunity | PATCH | `/api/v1/admin/opportunities/{id}/approve` |
+| Reject opportunity | PATCH | `/api/v1/admin/opportunities/{id}/reject` |
 
-Opportunity sorting supports `title` and `deadline`.
+These operations require administrator authorization.
 
-Organization listing supports pagination and sorting by name.
+## 7. Opportunity Review Workflow
 
-## API Design Principles
+New opportunities enter the PENDING state.
 
-- Validate incoming request data.
-- Use DTOs instead of exposing persistence entities.
-- Keep business logic in the service layer.
-- Use pagination for collection endpoints.
-- Perform filtering and sorting on the server.
-- Use UUIDs for resource identifiers.
-- Return appropriate HTTP status codes.
-- Protect administrative operations with role-based authorization.
-- Keep public opportunity discovery limited to approved listings.
+An administrator reviews the submission and either approves or rejects it.
 
-## Authentication
+Only approved opportunities are exposed through public discovery endpoints.
 
-Spring Security protects administrator operations using stateless HTTP Basic authentication.
+This workflow provides a basic moderation boundary between opportunity creation and public listing.
 
-The current MVP uses an in-memory administrator account with BCrypt password encoding.
+## 8. Pagination and Sorting
 
-Persistent student accounts and multi-user account management are not implemented.
+Collection endpoints use page-based pagination.
 
-## Review Workflow
+The `page` parameter represents a zero-based page index. The `size` parameter controls the requested page size.
 
-New opportunities enter the `PENDING` state.
+Sorting is supported for opportunity and organization collections.
 
-Administrators can approve or reject pending opportunities.
+Supported sort fields and parameter formats should follow the corresponding controller and service implementations.
 
-Only approved opportunities are returned by public opportunity endpoints.
+## 9. Request and Response Design
 
-See [API Documentation](API_DOCUMENTATION.md) for request examples and response details.
+The API uses dedicated DTOs for incoming requests and outgoing responses.
+
+This approach:
+- Separates API contracts from persistence entities.
+- Supports request validation.
+- Reduces direct exposure of internal entity structure.
+- Makes API behavior easier to maintain.
+
+## 10. Validation and Errors
+
+Request validation is handled by Jakarta Validation.
+
+Centralized exception handling provides consistent error responses for invalid input and application errors.
+
+## 11. Security
+
+Spring Security provides:
+- HTTP Basic authentication.
+- BCrypt password encoding.
+- Stateless API security.
+- Administrator role checks for protected operations.
+
+Public discovery endpoints remain accessible without administrator credentials.
+
+## 12. Versioning
+
+The `/api/v1` prefix provides a version boundary for future API evolution.
+
+Breaking API changes can be introduced through a new version rather than silently changing existing contracts.

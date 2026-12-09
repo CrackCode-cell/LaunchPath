@@ -1,235 +1,129 @@
 # LaunchPath API Documentation
 
-## Base URL
+## Overview
 
-Local backend:
+LaunchPath exposes a REST API through the Spring Boot backend.
 
-`http://localhost:8080`
+Base path:
 
-API prefix:
+```text
+/api/v1
+```
 
-`/api/v1`
+The API supports opportunity discovery, organization management, and administrative opportunity moderation.
 
 ## Authentication and Authorization
 
-LaunchPath uses stateless HTTP Basic authentication.
+The application uses Spring Security with HTTP Basic authentication.
 
-Public visitors can read approved opportunities and organization information.
+- Public GET endpoints support opportunity and organization discovery.
+- Administrative and write operations require an authorized administrator.
+- Passwords are encoded using BCrypt.
+- The application uses stateless API security.
+- Administrator credentials are supplied through environment variables.
 
-The following operations require an administrator account:
+Required administrator environment variables:
 
-- Creating, updating, and deleting opportunities.
-- Creating organizations.
-- Viewing pending opportunities.
-- Approving and rejecting opportunities.
-
-Administrator passwords are encoded using BCrypt.
-
-Production credentials are supplied through:
-
-- `ADMIN_USERNAME`
-- `ADMIN_PASSWORD`
-
-Never use local development credentials in a public deployment.
-
-### Example Authenticated Request
-
-Set credentials in your local shell:
-
-```bash
-export ADMIN_USERNAME="your-admin-username"
-export ADMIN_PASSWORD="your-admin-password"
+```text
+ADMIN_USERNAME
+ADMIN_PASSWORD
 ```
 
-Retrieve pending opportunities:
+Do not commit real credentials or include them in public documentation.
 
-```bash
-curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" \
-  "http://localhost:8080/api/v1/admin/opportunities/pending"
-```
+## Opportunity Endpoints
 
-## Public Endpoints
-
-| Method | Endpoint | Description |
+| Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/v1/opportunities` | Browse approved opportunities |
 | GET | `/api/v1/opportunities/{id}` | Retrieve an approved opportunity |
-| GET | `/api/v1/organizations` | Browse organizations |
-| GET | `/api/v1/organizations/{id}` | Retrieve an organization |
-| GET | `/api/v1/organizations/{organizationId}/opportunities` | Browse an organization's approved opportunities |
-
-## Administrator Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
 | POST | `/api/v1/opportunities` | Create an opportunity |
 | PUT | `/api/v1/opportunities/{id}` | Update an opportunity |
 | DELETE | `/api/v1/opportunities/{id}` | Delete an opportunity |
-| POST | `/api/v1/organizations` | Create an organization |
-| GET | `/api/v1/admin/opportunities/pending` | View pending opportunities |
-| PATCH | `/api/v1/admin/opportunities/{id}/approve` | Approve a pending opportunity |
-| PATCH | `/api/v1/admin/opportunities/{id}/reject` | Reject a pending opportunity |
 
-Unauthenticated requests to protected endpoints receive `401 Unauthorized`.
+Write operations require administrator authorization.
 
-Authenticated users without the required role receive `403 Forbidden`.
+### Opportunity Listing
 
-## Opportunity API
-
-### Browse Opportunities
-
-`GET /api/v1/opportunities`
-
-Query parameters:
-
-| Parameter | Default | Description |
-|---|---|---|
-| `page` | `0` | Zero-based page number |
-| `size` | `10` | Results per page; maximum 50 |
-| `opportunityType` | None | Filter by opportunity type |
-| `workMode` | None | Filter by work arrangement |
-| `availabilityStatus` | None | Filter by availability |
-| `search` | None | Search title, description, or organization name |
-| `sortBy` | `title` | Sort by `title` or `deadline` |
-| `direction` | `asc` | Sort direction: `asc` or `desc` |
-
-Supported opportunity types:
-
-- `INTERNSHIP`
-- `RESEARCH`
-- `FELLOWSHIP`
-- `PROGRAM`
-- `OTHER`
-
-Supported work modes:
-
-- `REMOTE`
-- `HYBRID`
-- `ON_SITE`
-- `UNKNOWN`
-
-Supported availability statuses:
-
-- `OPEN`
-- `CLOSED`
-- `EXPIRED`
-- `UNKNOWN`
-
-Multiple filters can be combined. Results must satisfy all supplied filters.
-
-Only opportunities with `APPROVED` review status appear in public results.
-
-Example:
-
-```bash
-curl "http://localhost:8080/api/v1/opportunities?page=0&size=10&opportunityType=INTERNSHIP&workMode=REMOTE&sortBy=deadline&direction=asc"
+```http
+GET /api/v1/opportunities
 ```
 
-Search example:
+Supported query parameters include:
 
-```bash
-curl "http://localhost:8080/api/v1/opportunities?search=software&page=0&size=10"
+| Parameter | Purpose |
+|---|---|
+| `page` | Requested page index |
+| `size` | Number of results per page |
+| `search` | Search opportunity listings |
+| `opportunityType` | Filter by opportunity type |
+| `workMode` | Filter by work arrangement |
+| `availabilityStatus` | Filter by availability |
+| `sort` | Select supported sorting behavior |
+
+Pagination uses a zero-based page index.
+
+The listing endpoint returns approved opportunities rather than pending submissions.
+
+### Create Opportunity
+
+```http
+POST /api/v1/opportunities
 ```
 
-### Retrieve an Opportunity
-
-`GET /api/v1/opportunities/{id}`
-
-Returns an approved opportunity matching the supplied UUID.
-
-### Create an Opportunity
-
-`POST /api/v1/opportunities`
-
-Requires administrator authentication.
-
-Required fields:
-
-- `title`
-- `opportunityType`
-- `workMode`
-- `organizationId`
-
-Optional fields include:
-
-- `description`
-- `field`
-- `applicationUrl`
-- `deadline`
-
-Example request body:
+Example request:
 
 ```json
 {
   "title": "Software Engineering Intern",
-  "description": "Work with a software engineering team.",
+  "description": "An example internship opportunity.",
   "field": "Software Engineering",
   "opportunityType": "INTERNSHIP",
   "workMode": "REMOTE",
-  "organizationId": "YOUR-ORGANIZATION-UUID",
+  "organizationId": 1,
   "applicationUrl": "https://example.com/apply",
-  "deadline": "2027-06-01"
+  "deadline": "2027-03-15"
 }
 ```
 
-The referenced organization must already exist.
+The example illustrates the request structure. Actual enum values must match the application's enum definitions.
 
-New opportunities are assigned `PENDING` review status and are not visible through public opportunity endpoints until approved.
+New opportunities enter the pending review workflow.
 
-### Update an Opportunity
+### Update Opportunity
 
-`PUT /api/v1/opportunities/{id}`
-
-Requires administrator authentication.
-
-Accepts the opportunity fields used by the creation request.
-
-### Delete an Opportunity
-
-`DELETE /api/v1/opportunities/{id}`
-
-Requires administrator authentication.
-
-## Organization API
-
-### Browse Organizations
-
-`GET /api/v1/organizations`
-
-Query parameters:
-
-| Parameter | Default | Description |
-|---|---|---|
-| `page` | `0` | Zero-based page number |
-| `size` | `10` | Results per page; maximum 50 |
-| `sortBy` | `name` | Organization sort field |
-| `direction` | `asc` | Sort direction: `asc` or `desc` |
-
-Example:
-
-```bash
-curl "http://localhost:8080/api/v1/organizations?page=0&size=10&sortBy=name&direction=asc"
+```http
+PUT /api/v1/opportunities/{id}
 ```
 
-### Retrieve an Organization
+Uses the update request DTO to modify an existing opportunity.
 
-`GET /api/v1/organizations/{id}`
+### Delete Opportunity
 
-Returns an organization matching the supplied UUID.
+```http
+DELETE /api/v1/opportunities/{id}
+```
 
-### Browse an Organization's Opportunities
+Deletes the specified opportunity when authorized.
 
-`GET /api/v1/organizations/{organizationId}/opportunities`
+## Organization Endpoints
 
-Returns approved opportunities associated with the specified organization.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/organizations` | Create an organization |
+| GET | `/api/v1/organizations` | Browse organizations |
+| GET | `/api/v1/organizations/{id}` | Retrieve an organization |
+| GET | `/api/v1/organizations/{organizationId}/opportunities` | Retrieve opportunities for an organization |
 
-### Create an Organization
+Organization creation is a protected write operation.
 
-`POST /api/v1/organizations`
+### Create Organization
 
-Requires administrator authentication.
+```http
+POST /api/v1/organizations
+```
 
-Example request body:
+Example request:
 
 ```json
 {
@@ -239,63 +133,101 @@ Example request body:
 }
 ```
 
-The `name` field is required.
+### List Organizations
 
-## Administrative Review API
+```http
+GET /api/v1/organizations
+```
 
-All endpoints in this section require administrator authentication.
+Supports pagination and organization sorting.
 
-### View Pending Opportunities
+## Administrative Moderation Endpoints
 
-`GET /api/v1/admin/opportunities/pending`
+These endpoints are restricted to authorized administrators.
 
-Query parameters:
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/admin/opportunities/pending` | Retrieve pending opportunities |
+| PATCH | `/api/v1/admin/opportunities/{id}/approve` | Approve an opportunity |
+| PATCH | `/api/v1/admin/opportunities/{id}/reject` | Reject an opportunity |
 
-| Parameter | Default | Constraint |
-|---|---:|---|
-| `page` | `0` | Minimum 0 |
-| `size` | `10` | Between 1 and 50 |
+### Retrieve Pending Opportunities
 
-### Approve an Opportunity
+```http
+GET /api/v1/admin/opportunities/pending?page=0&size=10
+```
 
-`PATCH /api/v1/admin/opportunities/{id}/approve`
+Returns a paginated collection of opportunities awaiting review.
 
-Approves a pending opportunity.
+### Approve Opportunity
 
-### Reject an Opportunity
+```http
+PATCH /api/v1/admin/opportunities/{id}/approve
+```
 
-`PATCH /api/v1/admin/opportunities/{id}/reject`
+Changes the opportunity's review status to approved.
 
-Rejects a pending opportunity.
+### Reject Opportunity
 
-Only pending opportunities can be reviewed.
+```http
+PATCH /api/v1/admin/opportunities/{id}/reject
+```
 
-## Pagination Response
+Changes the opportunity's review status to rejected.
 
-Paginated endpoints return a response containing:
+## Opportunity Review Lifecycle
 
-- `content`: Results for the current page.
-- `page`: Current zero-based page number.
-- `size`: Requested page size.
-- `totalElements`: Total number of matching records.
-- `totalPages`: Total number of pages.
-- `last`: Whether the current page is the last page.
+```text
+Opportunity Created
+        |
+        v
+     PENDING
+        |
+        v
+ Administrator Review
+      /     \
+     v       v
+ APPROVED  REJECTED
+```
 
-## Common HTTP Status Codes
+Approved opportunities are available through the public discovery endpoints. Pending and rejected opportunities are not part of the public approved listing.
 
-| Status | Meaning |
-|---|---|
-| 200 | Request successful |
-| 201 | Resource created |
-| 204 | Resource deleted successfully |
-| 400 | Invalid request or validation failure |
-| 401 | Authentication required |
-| 403 | Insufficient permissions |
-| 404 | Requested resource not found |
+## Data Transfer Objects
 
-## Related Documentation
+Opportunity creation and update requests contain fields for:
+- Title
+- Description
+- Field
+- Opportunity type
+- Work mode
+- Organization ID
+- Application URL
+- Deadline
 
-- [Project README](../README.md)
-- [Architecture](ARCHITECTURE.md)
-- [Database Setup](DATABASE_SETUP.md)
-- [Deployment](DEPLOYMENT.md)
+Organization creation requests contain:
+- Name
+- Website
+- Description
+
+Responses use dedicated DTOs rather than exposing persistence entities directly.
+
+## Error Handling
+
+The backend uses centralized exception handling to provide consistent API error responses.
+
+Common error situations include:
+- Invalid request data.
+- Missing resources.
+- Validation failures.
+- Unauthorized requests.
+- Forbidden administrative operations.
+
+The exact response structure is defined by the application's global exception handler.
+
+## Additional Notes
+
+- The API is versioned under `/api/v1`.
+- Pagination is used for collection endpoints.
+- Request validation is handled by the backend.
+- Authentication and authorization are enforced by Spring Security.
+- Refer to the controller and DTO implementations for the authoritative endpoint and field definitions.

@@ -1,100 +1,145 @@
 # LaunchPath System Design
 
-## 1. Architecture
+## 1. System Overview
 
-LaunchPath is implemented as a modular monolith using Spring Boot and React.
+LaunchPath is a full-stack opportunity discovery application.
 
-The backend exposes REST endpoints, while the React frontend communicates with the API.
+The system consists of:
+1. A React frontend.
+2. A Spring Boot REST API.
+3. A PostgreSQL database.
+4. An administrative review workflow.
 
-PostgreSQL stores organization and opportunity information.
+The frontend communicates with the backend over HTTP. The backend handles application logic and database access.
 
-## 2. Request Flow
+## 2. System Architecture
 
-1. The frontend sends an HTTP request.
-2. Spring Security evaluates the request's access requirements.
-3. The controller receives and validates the request.
-4. The service applies business logic.
-5. The repository communicates with PostgreSQL.
-6. The service converts entities into response DTOs.
-7. The API returns the response to the frontend.
+```text
++--------------------------+
+|          User            |
++--------------------------+
+             |
+             v
++--------------------------+
+|      React Frontend      |
+|                          |
+| Search / Filters         |
+| Opportunity Listings     |
+| Opportunity Details      |
++--------------------------+
+             |
+             v
++--------------------------+
+|     Spring Boot API      |
++--------------------------+
+             |
+             v
++--------------------------+
+|       Controllers        |
++--------------------------+
+             |
+             v
++--------------------------+
+|         Services         |
++--------------------------+
+             |
+             v
++--------------------------+
+|       Repositories       |
++--------------------------+
+             |
+             v
++--------------------------+
+|       PostgreSQL         |
++--------------------------+
+```
 
-## 3. Implemented Modules
+## 3. Opportunity Discovery Flow
 
-### Opportunity
+1. A user opens the React application.
+2. The frontend requests opportunity data from the API.
+3. The controller receives the request.
+4. The service applies the relevant application logic.
+5. The repository retrieves matching records.
+6. PostgreSQL provides the persisted data.
+7. The API returns response DTOs.
+8. The frontend renders the opportunity results.
 
-Responsible for opportunity entities, API operations, search, filtering, sorting, pagination, and review status.
+Search, filtering, sorting, and pagination are supported by the opportunity API.
 
-### Organization
+## 4. Organization Data Flow
 
-Responsible for organization entities, persistence, retrieval, pagination, and relationships with opportunities.
+Organizations are stored separately from opportunities.
 
-### Security and Configuration
+An opportunity is associated with an organization through the domain relationship.
 
-Responsible for administrator authorization, HTTP Basic authentication, BCrypt password encoding, and CORS configuration.
+The API supports organization retrieval and organization-specific opportunity lookup.
 
-### Common and Exception Handling
+## 5. Administrative Review Flow
 
-Provides shared pagination response structures and centralized API exception handling.
+New opportunities enter a pending review state.
 
-## 4. Engineering Decisions
+An authorized administrator can:
+- Retrieve pending opportunities.
+- Approve an opportunity.
+- Reject an opportunity.
 
-### Modular Monolith
+Public discovery endpoints expose approved opportunities.
 
-A modular monolith keeps the application straightforward to develop and deploy while maintaining separation between backend responsibilities.
+The review workflow separates administrative operations from public browsing.
 
-Microservices would introduce unnecessary operational complexity for the current MVP.
+## 6. Security Design
 
-### PostgreSQL
+The backend uses Spring Security.
 
-PostgreSQL provides relational persistence for organizations and opportunities.
+Current security controls include:
+- HTTP Basic authentication.
+- BCrypt password encoding.
+- Stateless API configuration.
+- Administrator role authorization.
+- CORS configuration.
 
-### DTOs
+The current administrator account is configured in memory using environment-based credentials. Persistent user account management is not part of the MVP.
 
-Request and response DTOs separate the external API contract from persistence entities.
+## 7. Error Handling
 
-### UUID Identifiers
+The backend includes centralized exception handling.
 
-UUIDs provide identifiers for organization and opportunity resources.
+This allows application errors, missing resources, and validation failures to be handled consistently at the API boundary.
 
-### Administrative Review
+## 8. Testing Strategy
 
-New opportunities begin in a pending state.
+The backend testing strategy includes:
+- Service unit tests.
+- Controller tests.
+- Integration tests.
+- Sorting tests.
+- Security integration tests.
 
-Only approved opportunities are publicly visible.
+The frontend includes linting and production build verification.
 
-### Separate Status Concepts
+## 9. Deployment Design
 
-Review status and availability status represent different information.
+The repository contains deployment preparation for a containerized backend and Render-based hosting.
 
-An opportunity may be approved while its availability is unknown or closed.
+The intended production architecture includes:
+- Hosted PostgreSQL.
+- Deployed Spring Boot backend.
+- Deployed React frontend.
+- Environment-based configuration.
+- HTTPS-enabled public access.
 
-## 5. Data Quality
+Production deployment and live environment verification remain outstanding.
 
-The current MVP supports administrative approval and rejection.
+## 10. Current Limitations
 
-Unknown eligibility or availability should not be represented as confirmed information.
+The current system does not yet include:
+- Student accounts.
+- Saved opportunities.
+- Automated external opportunity ingestion.
+- Automatic duplicate detection.
+- Automated eligibility matching.
+- Persistent administrator accounts.
+- Production monitoring.
 
-Automated data collection, source verification, duplicate detection, and expiration processing are not implemented.
-
-## 6. Security
-
-Spring Security protects administrative write and review operations.
-
-Public read endpoints remain accessible without authentication.
-
-The current administrator account is configured in memory. Persistent user account management is not implemented.
-
-## 7. Current Scope
-
-The current system supports opportunity discovery and administration.
-
-Future modules may include:
-
-- Eligibility
-- Student profiles
-- Opportunity sources
-- Verification
-- Preparation resources
-- Personalized matching
-
-These modules are not part of the current implementation.
+These capabilities are potential future extensions rather than current system behavior.

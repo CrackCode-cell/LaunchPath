@@ -1,113 +1,143 @@
-# LaunchPath — Deployment and Production Readiness
+# LaunchPath Deployment Guide
 
-## 1. Current Status
+## 1. Overview
 
-LaunchPath has local development and production-oriented configuration prepared.
+LaunchPath includes initial deployment preparation for a hosted Spring Boot backend and PostgreSQL database.
 
-The application has not yet been deployed publicly.
+The repository contains:
+- A Dockerfile.
+- A `.dockerignore` file.
+- An `.env.example` file.
+- A Render blueprint.
+- Environment-based application configuration.
 
-The planned hosting approach is:
+The application has not yet been publicly deployed. This document describes the intended deployment process and production considerations.
 
-- Neon for hosted PostgreSQL.
-- Render for the Spring Boot backend.
-- Render static hosting for the React frontend.
+## 2. Intended Hosting Architecture
 
-The repository includes a Dockerfile and Render blueprint.
-
-## 2. Application Profiles
-
-The application uses Spring profiles to separate local and production configuration.
-
-The default profile is `local`.
-
-Production can be activated with:
+The planned production architecture is:
 
 ```text
-SPRING_PROFILES_ACTIVE=prod
+User
+ |
+ v
+React Frontend Hosting
+ |
+ v
+Spring Boot Backend on Render
+ |
+ v
+Hosted PostgreSQL Database
 ```
 
-The production configuration reads database, administrator, and CORS settings from environment variables.
+A hosted PostgreSQL provider such as Neon can provide the production database.
 
-## 3. Production Environment Variables
+## 3. Prerequisites
 
-The backend expects the following environment variables:
+Before deployment:
+- Review the current Dockerfile.
+- Review the Render blueprint.
+- Confirm production application configuration.
+- Provision a hosted PostgreSQL database.
+- Prepare secure environment variables.
+- Determine the production frontend hosting provider.
+- Confirm the production frontend and backend URLs.
 
-| Variable | Purpose |
-|---|---|
-| `SPRING_PROFILES_ACTIVE` | Activates the production profile |
-| `DB_URL` | PostgreSQL JDBC connection URL |
-| `DB_USERNAME` | Database username |
-| `DB_PASSWORD` | Database password |
-| `ADMIN_USERNAME` | Administrator username |
-| `ADMIN_PASSWORD` | Administrator password |
-| `APP_CORS_ALLOWED_ORIGIN` | Allowed frontend origin |
-| `DB_POOL_SIZE` | Database connection pool size |
+## 4. Database Configuration
 
-The frontend uses:
+Create a separate hosted PostgreSQL database for production.
 
-| Variable | Purpose |
-|---|---|
-| `VITE_API_BASE_URL` | Backend API base URL |
+Configure the backend with the provider's connection details through protected environment variables.
 
-Set production secrets through the hosting provider's environment configuration.
+Do not commit production database credentials or connection strings to GitHub.
 
-Do not commit real credentials to Git.
+Production database configuration must be independent of local development and test databases.
 
-## 4. Security Considerations
+## 5. Backend Deployment
 
-- Use HTTPS for public traffic.
-- Configure strong, unique administrator credentials.
-- Never use local development credentials in production.
-- Restrict CORS to the actual frontend origin.
-- Keep database credentials out of source control.
-- Rotate any database credentials that may have been committed to Git history.
-- Review HTTP Basic authentication and administrator access before public release.
+The backend is prepared for container-based deployment.
 
-The current administrator account is in memory. Persistent user and administrator account management is outside the current MVP scope.
+The intended process is:
+1. Connect the GitHub repository to the hosting provider.
+2. Configure the backend service to build using the repository's Dockerfile.
+3. Configure the production database connection.
+4. Configure administrator credentials.
+5. Configure the production profile and other required environment settings.
+6. Deploy the service.
+7. Verify API connectivity and protected endpoint behavior.
 
-## 5. Database Considerations
+## 6. Environment Variables
 
-The current production profile uses PostgreSQL and Hibernate schema management.
+Administrator credentials:
+
+```text
+ADMIN_USERNAME
+ADMIN_PASSWORD
+```
+
+Database connection settings and other environment-specific values must follow the application's Spring configuration and hosting provider requirements.
+
+Use strong, unique production credentials.
+
+Never copy local development passwords into production.
+
+## 7. Frontend Deployment
+
+The React application is located in:
+
+```text
+frontend/
+```
+
+The frontend should be built using the project's production build command:
+
+```bash
+npm run build
+```
+
+Configure the frontend's API integration to use the deployed backend address.
+
+The production frontend origin must be permitted by the backend CORS configuration.
+
+Use the actual API configuration implemented in the frontend rather than assuming an environment variable name.
+
+## 8. Security Checklist
 
 Before public deployment:
+- Use unique production database credentials.
+- Use a strong administrator password.
+- Store secrets in the hosting provider's protected environment settings.
+- Use HTTPS for public traffic.
+- Configure CORS for the intended frontend origin.
+- Verify administrator-only endpoints require authentication and authorization.
+- Verify public endpoints expose only approved opportunities.
+- Review repository history for previously committed credentials.
 
-- Create the hosted PostgreSQL database.
-- Configure its connection URL and credentials.
-- Review the current database schema.
-- Introduce and test versioned database migrations, such as Flyway.
-- Verify that the application can connect to the hosted database.
+If any real credentials were committed in repository history, rotate them before production deployment. Removing a secret from the latest file does not invalidate an exposed credential.
 
-Do not assume that local database data will automatically be transferred to the hosted database.
-
-## 6. CORS Configuration
-
-The backend uses a configurable allowed origin.
-
-Set `APP_CORS_ALLOWED_ORIGIN` to the exact deployed frontend origin.
-
-The frontend API URL must point to the deployed backend.
-
-## 7. Render Configuration
-
-The repository includes `render.yaml`, which describes the backend and static frontend services.
-
-The backend is configured to use the Dockerfile.
-
-The frontend is built using npm and published from its `dist` directory.
-
-Review service names, generated hostnames, environment variables, and CORS values before creating the hosted services.
-
-## 8. Final Deployment Verification
+## 9. Production Verification
 
 After deployment, verify:
-
 - The backend starts successfully.
-- The backend connects to the hosted PostgreSQL database.
-- Public opportunity and organization GET endpoints work.
-- Administrator authentication works.
-- Unauthorized write requests are rejected.
-- Authorized administrator operations work.
+- The database connection works.
+- Public opportunity endpoints respond correctly.
+- Organization endpoints respond correctly.
+- Search, filtering, sorting, and pagination work.
+- Administrative endpoints enforce authorization.
 - The frontend can communicate with the backend.
-- Search, filters, sorting, and pagination work.
-- CORS allows the deployed frontend.
-- No secrets appear in public source files or logs.
+- CORS permits the deployed frontend.
+- Application errors are handled appropriately.
+
+## 10. Current Deployment Status
+
+Deployment preparation is present in the repository.
+
+The following work remains:
+- Provision production PostgreSQL.
+- Configure hosting services.
+- Deploy the backend.
+- Deploy the frontend.
+- Verify the production environment.
+- Add live application links to the README.
+
+Do not describe LaunchPath as publicly deployed until these steps have been completed.

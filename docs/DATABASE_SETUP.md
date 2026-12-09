@@ -1,103 +1,115 @@
-# LaunchPath — Database Setup
+# LaunchPath Database Setup
 
-## Requirements
+## 1. Requirements
 
-- Java 17
-- Maven
-- PostgreSQL
-- A PostgreSQL user with permission to create and access databases
+Local backend development requires:
+- PostgreSQL.
+- Java 17.
+- Maven.
+- Access to the LaunchPath repository.
 
-LaunchPath uses separate databases for local development and automated integration tests.
+## 2. Local Databases
 
-## 1. Create the Development Database
+The project uses separate databases for application development and automated tests.
 
-Create a database named `launchpath`:
+Development database:
 
-```bash
-createdb launchpath
+```text
+launchpath
 ```
 
-Alternatively, use PostgreSQL's interactive shell:
+Test database:
+
+```text
+launchpath_test
+```
+
+Keeping test data separate from development data helps prevent automated tests from interfering with local application records.
+
+## 3. Create the Development Database
+
+Using `psql`, create the local development database:
 
 ```sql
 CREATE DATABASE launchpath;
 ```
 
-## 2. Configure Local Database Credentials
+Create the test database:
 
-The local Spring configuration file is:
-
-`src/main/resources/application-local.properties`
-
-This file is ignored by Git because it contains machine-specific database settings and credentials.
-
-Configure the datasource using your local PostgreSQL installation:
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/launchpath
-spring.datasource.username=YOUR_POSTGRES_USERNAME
-spring.datasource.password=YOUR_POSTGRES_PASSWORD
-
-spring.datasource.driver-class-name=org.postgresql.Driver
-
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.open-in-view=false
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
+```sql
+CREATE DATABASE launchpath_test;
 ```
 
-Replace the username and password placeholders with your local PostgreSQL credentials.
+Use a PostgreSQL role with appropriate permissions to access these databases.
 
-Do not commit this file.
+## 4. Application Configuration
 
-## 3. Create the Test Database
+Configure the local database connection using the project's local Spring configuration.
 
-The integration tests use a separate database named `launchpath_test`.
+The repository uses an environment-specific local properties file:
 
-Create it with:
-
-```bash
-createdb launchpath_test
+```text
+application-local.properties
 ```
 
-The test configuration is stored in:
+This file is intended for local configuration and should remain outside version control.
 
-`src/test/resources/application-test.properties`
+Do not commit database passwords, administrator credentials, or other secrets.
 
-The test profile uses Hibernate schema creation and cleanup for its test database.
+## 5. Test Configuration
 
-Do not point the test profile at your development database.
+The test database configuration is maintained separately in:
 
-## 4. Run the Backend
+```text
+src/test/resources/application-test.properties
+```
+
+Tests should use the dedicated test database rather than the local development database.
+
+## 6. Running the Backend
 
 From the repository root:
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
-The application uses the local Spring profile by default.
+Ensure PostgreSQL is running and that the application is configured to use the intended local database settings.
 
-The backend runs at:
+## 7. Database Persistence
 
-`http://localhost:8080`
+The application uses:
+- Spring Data JPA.
+- Hibernate.
+- PostgreSQL.
 
-## 5. Run the Automated Tests
+The current project configuration uses Hibernate schema update behavior during development.
 
-From the repository root:
+For a production system, a versioned database migration strategy should be considered before making significant schema changes.
 
-```bash
-mvn test
-```
+## 8. Troubleshooting
 
-The test profile connects to `launchpath_test`.
+### Database connection failure
+- Confirm PostgreSQL is running.
+- Confirm the database exists.
+- Verify the configured username and password.
+- Verify the configured host and port.
 
-## 6. Database Notes
+### Authentication failure
+- Check the PostgreSQL role and database permissions.
+- Confirm the local properties file contains the correct connection details.
 
-The current MVP uses Hibernate schema management.
+### Test database issues
+- Confirm `launchpath_test` exists.
+- Verify the test profile configuration.
+- Keep test and development database credentials separate.
 
-Flyway or another versioned migration strategy has not yet been introduced.
+## 9. Security Notes
 
-Before a public production deployment, review the database schema and establish a migration strategy.
+Never commit:
+- Database passwords.
+- Production connection strings containing credentials.
+- Administrator passwords.
+- Private environment files.
 
-For production database configuration, see [Deployment](DEPLOYMENT.md).
+Use environment variables or protected deployment configuration for production secrets.

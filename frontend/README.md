@@ -1,13 +1,13 @@
 # LaunchPath Frontend
 
-The LaunchPath frontend is a React application built with Vite.
+The LaunchPath frontend is a React application powered by Vite.
 
-It provides the user interface for browsing and discovering internship, research, fellowship, and other early-career opportunities.
+It provides the user-facing opportunity discovery interface and communicates with the Spring Boot backend.
 
 ## Technology
 
 - React 19
-- Vite
+- Vite 8
 - JavaScript
 - CSS
 - Fetch API
@@ -16,75 +16,74 @@ It provides the user interface for browsing and discovering internship, research
 
 - Node.js
 - npm
-- A running LaunchPath Spring Boot backend for local API integration
+- LaunchPath backend for API-connected functionality
 
-## Install Dependencies
+## Installation
 
 From the frontend directory:
 
 ```bash
-npm ci
+npm install
 ```
 
-## Start the Development Server
+## Development
+
+Start the local development server:
 
 ```bash
 npm run dev
 ```
 
-The frontend runs at:
+Vite displays the local development URL in the terminal.
 
-`http://localhost:5173`
-
-For local development, Vite proxies `/api` requests to the Spring Boot backend running on port `8080`.
-
-## Available Commands
-
-Start the development server:
+## Available Scripts
 
 ```bash
 npm run dev
-```
-
-Run ESLint:
-
-```bash
 npm run lint
-```
-
-Create a production build:
-
-```bash
 npm run build
 ```
 
-Preview the production build:
+- `dev` starts the local development server.
+- `lint` runs the frontend lint checks.
+- `build` creates the production frontend build.
 
-```bash
-npm run preview
+## Source Structure
+
+```text
+src/
+├── api/
+│   └── opportunityApi.js
+├── assets/
+├── App.css
+├── App.jsx
+├── index.css
+└── main.jsx
 ```
 
-## Implemented Features
+## Backend Integration
 
-- Browse approved opportunities.
-- Search by title, description, and organization.
-- Filter by opportunity type, work mode, and availability.
-- Sort by title or deadline.
-- Navigate paginated results.
-- View opportunity details.
-- Follow external application links.
-- Display loading, error, and empty-result states.
+The frontend communicates with the LaunchPath Spring Boot API.
 
-## API Integration
+The backend API is versioned under:
 
-The frontend communicates with the Spring Boot API under `/api/v1`.
+```text
+/api/v1
+```
 
-The API helper is located at:
+The API integration module is located at `src/api/opportunityApi.js`.
 
-`src/api/opportunityApi.js`
+Use the existing API configuration when setting the backend address for local development or production deployment.
 
-The backend handles search, filtering, sorting, and pagination.
+## Current Features
 
-For production hosting, configure `VITE_API_BASE_URL` to point to the deployed backend API.
+- Opportunity browsing.
+- Search and filtering.
+- Sorting.
+- Pagination.
+- Opportunity detail viewing.
+- Responsive styling.
 
-See the root [README](../README.md) and [Frontend Guide](../docs/FRONTEND_GUIDE.md) for additional information.
+## Notes
+
+The current frontend focuses on public opportunity discovery. Administrative moderation is implemented through protected backend endpoints and is not represented as a dedicated admin dashboard in the current frontend.
