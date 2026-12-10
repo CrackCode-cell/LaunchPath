@@ -72,9 +72,3 @@
         </plugins>
     </build>
 </project>
-</EOF>
-
-echo "Documentation and formatting updates written."
-echo "No tests or builds were run."
-
-
