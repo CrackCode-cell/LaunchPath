@@ -202,3 +202,16 @@ These are future improvements, not features currently claimed as implemented.
 ## Project Goal
 
 LaunchPath aims to make early-career opportunities more accessible and understandable for students who are beginning their academic and professional journeys.
+
+## Deployment Status
+
+LaunchPath's backend is deployed on Render and connected to a
+hosted PostgreSQL database on Neon.
+
+- Backend: Deployed
+- Database: Neon PostgreSQL
+- Frontend: Pending deployment
+- Production verification: In progress
+
+The application is built with React, Java Spring Boot,
+and PostgreSQL.
