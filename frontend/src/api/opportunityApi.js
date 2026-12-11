@@ -7,6 +7,8 @@ export async function fetchOpportunities({
   workMode,
   availabilityStatus,
   search,
+  classYear,
+  major,
   sortBy = 'title',
   direction = 'asc',
 } = {}) {
@@ -17,21 +19,12 @@ export async function fetchOpportunities({
     direction,
   })
 
-  if (opportunityType) {
-    params.set('opportunityType', opportunityType)
-  }
-
-  if (workMode) {
-    params.set('workMode', workMode)
-  }
-
-  if (availabilityStatus) {
-    params.set('availabilityStatus', availabilityStatus)
-  }
-
-  if (search && search.trim()) {
-    params.set('search', search.trim())
-  }
+  if (opportunityType) params.set('opportunityType', opportunityType)
+  if (workMode) params.set('workMode', workMode)
+  if (availabilityStatus) params.set('availabilityStatus', availabilityStatus)
+  if (search?.trim()) params.set('search', search.trim())
+  if (classYear) params.set('classYear', classYear)
+  if (major?.trim()) params.set('major', major.trim())
 
   const response = await fetch(`${API_BASE_URL}?${params.toString()}`)
 

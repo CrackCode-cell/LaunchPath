@@ -533,3 +533,113 @@ footer p {
     flex: 1;
   }
 }
+
+/* Phase 17: eligibility filters and information */
+
+.major-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.major-filter-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.major-filter-controls input {
+  width: 190px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.major-filter-controls button,
+.clear-filters-button {
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.major-filter-controls button:hover,
+.clear-filters-button:hover {
+  background: #f1f5f9;
+}
+
+.card-eligibility {
+  margin-top: 18px;
+  padding: 13px;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.card-eligibility p {
+  margin: 8px 0 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.eligibility-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.eligibility-status.verified {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.eligibility-status.unknown {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.eligibility-status.unverified {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.card-apply-link {
+  display: inline-block;
+  margin-top: 15px;
+  text-decoration: none;
+}
+
+.eligibility-notice {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 560px) {
+  .major-filter-controls {
+    flex-direction: column;
+  }
+
+  .major-filter-controls input {
+    width: 100%;
+  }
+
+  .clear-filters-button {
+    width: 100%;
+  }
+}

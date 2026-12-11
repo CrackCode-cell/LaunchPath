@@ -13,56 +13,76 @@ import java.util.UUID;
 public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> {
 
     @Query("""
-            SELECT o FROM Opportunity o
-            WHERE o.reviewStatus = :reviewStatus
-            AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
-            AND (:workMode IS NULL OR o.workMode = :workMode)
-            AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
-            """)
+        SELECT o FROM Opportunity o
+        WHERE o.reviewStatus = :reviewStatus
+        AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
+        AND (:workMode IS NULL OR o.workMode = :workMode)
+        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        """)
     Page<Opportunity> findByFiltersAndReviewStatus(
-            @Param("reviewStatus") ReviewStatus reviewStatus,
-            @Param("opportunityType") OpportunityType opportunityType,
-            @Param("workMode") WorkMode workMode,
-            @Param("availabilityStatus") AvailabilityStatus availabilityStatus,
-            Pageable pageable
+        @Param("reviewStatus") ReviewStatus reviewStatus,
+        @Param("opportunityType") OpportunityType opportunityType,
+        @Param("workMode") WorkMode workMode,
+        @Param("availabilityStatus") AvailabilityStatus availabilityStatus,
+        Pageable pageable
     );
 
-    Optional<Opportunity> findByIdAndReviewStatus(
-            UUID id,
-            ReviewStatus reviewStatus
-    );
+    Optional<Opportunity> findByIdAndReviewStatus(UUID id, ReviewStatus reviewStatus);
 
     List<Opportunity> findByOrganization_IdAndReviewStatus(
-            UUID organizationId,
-            ReviewStatus reviewStatus
+        UUID organizationId,
+        ReviewStatus reviewStatus
     );
 
-    // Administrative review queries
+    Page<Opportunity> findByReviewStatus(ReviewStatus reviewStatus, Pageable pageable);
 
-    Page<Opportunity> findByReviewStatus(
-            ReviewStatus reviewStatus,
-            Pageable pageable
+    @Query("""
+        SELECT o FROM Opportunity o
+        WHERE o.reviewStatus = :reviewStatus
+        AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
+        AND (:workMode IS NULL OR o.workMode = :workMode)
+        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :search IS NULL OR :search = ''
+            OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(COALESCE(o.description, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(COALESCE(o.organizationName, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+        )
+        """)
+    Page<Opportunity> findByFiltersAndSearchAndReviewStatus(
+        @Param("reviewStatus") ReviewStatus reviewStatus,
+        @Param("opportunityType") OpportunityType opportunityType,
+        @Param("workMode") WorkMode workMode,
+        @Param("availabilityStatus") AvailabilityStatus availabilityStatus,
+        @Param("search") String search,
+        Pageable pageable
     );
 
     @Query("""
-            SELECT o FROM Opportunity o
-            WHERE o.reviewStatus = :reviewStatus
-            AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
-            AND (:workMode IS NULL OR o.workMode = :workMode)
-            AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
-            AND (
-                :search IS NULL OR :search = ''
-                OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
-                OR LOWER(COALESCE(o.description, '')) LIKE LOWER(CONCAT('%', :search, '%'))
-                OR LOWER(COALESCE(o.organizationName, '')) LIKE LOWER(CONCAT('%', :search, '%'))
-            )
-            """)
-    Page<Opportunity> findByFiltersAndSearchAndReviewStatus(
-            @Param("reviewStatus") ReviewStatus reviewStatus,
-            @Param("opportunityType") OpportunityType opportunityType,
-            @Param("workMode") WorkMode workMode,
-            @Param("availabilityStatus") AvailabilityStatus availabilityStatus,
-            @Param("search") String search,
-            Pageable pageable
+        SELECT DISTINCT o FROM Opportunity o
+        LEFT JOIN o.eligibleClassYears cy
+        LEFT JOIN o.eligibleMajors m
+        WHERE o.reviewStatus = :reviewStatus
+        AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
+        AND (:workMode IS NULL OR o.workMode = :workMode)
+        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :search IS NULL OR :search = ''
+            OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(COALESCE(o.description, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(COALESCE(o.organizationName, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+        )
+        AND (:classYear IS NULL OR cy = :classYear)
+        AND (:major IS NULL OR LOWER(m) = LOWER(:major))
+        """)
+    Page<Opportunity> findByEligibilityFilters(
+        @Param("reviewStatus") ReviewStatus reviewStatus,
+        @Param("opportunityType") OpportunityType opportunityType,
+        @Param("workMode") WorkMode workMode,
+        @Param("availabilityStatus") AvailabilityStatus availabilityStatus,
+        @Param("search") String search,
+        @Param("classYear") String classYear,
+        @Param("major") String major,
+        Pageable pageable
     );
 }

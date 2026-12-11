@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+
 import {
   fetchOpportunities,
   fetchOpportunityById,
@@ -22,6 +23,14 @@ const availabilityStatuses = [
   'CLOSED',
   'EXPIRED',
   'UNKNOWN',
+]
+
+const classYears = [
+  'ALL',
+  'FRESHMAN',
+  'SOPHOMORE',
+  'JUNIOR',
+  'SENIOR',
 ]
 
 const PAGE_SIZE = 9
@@ -51,12 +60,37 @@ function formatDate(value) {
   })
 }
 
+function isPastDeadline(deadline) {
+  if (!deadline) return false
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const parsedDeadline = new Date(`${deadline}T00:00:00`)
+  return parsedDeadline < today
+}
+
+function EligibilityStatus({ status }) {
+  const label = formatLabel(status || 'UNKNOWN')
+
+  return (
+    <span className={`eligibility-status ${(status || 'UNKNOWN').toLowerCase()}`}>
+      {label}
+    </span>
+  )
+}
+
 function App() {
   const [search, setSearch] = useState('')
   const [submittedSearch, setSubmittedSearch] = useState('')
+
   const [selectedType, setSelectedType] = useState('ALL')
   const [selectedWorkMode, setSelectedWorkMode] = useState('ALL')
   const [selectedAvailability, setSelectedAvailability] = useState('ALL')
+  const [selectedClassYear, setSelectedClassYear] = useState('ALL')
+  const [major, setMajor] = useState('')
+  const [submittedMajor, setSubmittedMajor] = useState('')
+
   const [sortBy, setSortBy] = useState('title')
   const [direction, setDirection] = useState('asc')
   const [currentPage, setCurrentPage] = useState(0)
@@ -83,14 +117,15 @@ function App() {
         const data = await fetchOpportunities({
           page: currentPage,
           size: PAGE_SIZE,
-          opportunityType:
-            selectedType === 'ALL' ? undefined : selectedType,
-          workMode:
-            selectedWorkMode === 'ALL' ? undefined : selectedWorkMode,
+          opportunityType: selectedType === 'ALL' ? undefined : selectedType,
+          workMode: selectedWorkMode === 'ALL' ? undefined : selectedWorkMode,
           availabilityStatus:
             selectedAvailability === 'ALL'
               ? undefined
               : selectedAvailability,
+          classYear:
+            selectedClassYear === 'ALL' ? undefined : selectedClassYear,
+          major: submittedMajor,
           search: submittedSearch,
           sortBy,
           direction,
@@ -102,13 +137,9 @@ function App() {
           setTotalPages(data.totalPages)
         }
       } catch (err) {
-        if (!ignore) {
-          setError(err.message)
-        }
+        if (!ignore) setError(err.message)
       } finally {
-        if (!ignore) {
-          setLoading(false)
-        }
+        if (!ignore) setLoading(false)
       }
     }
 
@@ -121,47 +152,48 @@ function App() {
     selectedType,
     selectedWorkMode,
     selectedAvailability,
+    selectedClassYear,
+    submittedMajor,
     submittedSearch,
     sortBy,
     direction,
     currentPage,
   ])
 
-  function handleClearSearch() {
-    setSearch('')
-    setSubmittedSearch('')
+  function resetPage() {
     setCurrentPage(0)
   }
 
   function handleSearch(event) {
     event.preventDefault()
-    setCurrentPage(0)
+    resetPage()
     setSubmittedSearch(search.trim())
   }
 
-  function handleTypeChange(type) {
-    setSelectedType(type)
-    setCurrentPage(0)
+  function handleClearSearch() {
+    setSearch('')
+    setSubmittedSearch('')
+    resetPage()
   }
 
-  function handleWorkModeChange(workMode) {
-    setSelectedWorkMode(workMode)
-    setCurrentPage(0)
+  function handleMajorSearch(event) {
+    event.preventDefault()
+    resetPage()
+    setSubmittedMajor(major.trim())
   }
 
-  function handleAvailabilityChange(availability) {
-    setSelectedAvailability(availability)
-    setCurrentPage(0)
-  }
-
-  function handleSortChange(value) {
-    setSortBy(value)
-    setCurrentPage(0)
-  }
-
-  function handleDirectionChange(value) {
-    setDirection(value)
-    setCurrentPage(0)
+  function handleClearFilters() {
+    setSearch('')
+    setSubmittedSearch('')
+    setSelectedType('ALL')
+    setSelectedWorkMode('ALL')
+    setSelectedAvailability('ALL')
+    setSelectedClassYear('ALL')
+    setMajor('')
+    setSubmittedMajor('')
+    setSortBy('title')
+    setDirection('asc')
+    resetPage()
   }
 
   async function handleViewDetails(opportunityId) {
@@ -202,15 +234,15 @@ function App() {
         <div className="nav-links">
           <a href="#opportunities">Explore</a>
           <a href="#about">About</a>
-          <button className="sign-in-button">Sign in</button>
+          <button className="sign-in-button" type="button" disabled>
+            Sign in
+          </button>
         </div>
       </nav>
 
       <main>
         <section className="hero">
-          <span className="eyebrow">
-            OPPORTUNITIES BUILT FOR STUDENTS
-          </span>
+          <span className="eyebrow">OPPORTUNITIES BUILT FOR STUDENTS</span>
 
           <h1>
             Your next opportunity
@@ -226,11 +258,14 @@ function App() {
           <form className="search-container" onSubmit={handleSearch}>
             <input
               type="text"
-              aria-label="Search opportunities and organizations" placeholder="Search opportunities or organizations..."
+              aria-label="Search opportunities and organizations"
+              placeholder="Search opportunities or organizations..."
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
+
             <button type="submit">Search</button>
+
             {search && (
               <button
                 type="button"
@@ -251,9 +286,7 @@ function App() {
             </div>
 
             <span className="results-count" aria-live="polite">
-              {loading
-                ? 'Loading...'
-                : `${opportunities.length} shown`}
+              {loading ? 'Loading...' : `${opportunities.length} shown`}
             </span>
           </div>
 
@@ -261,10 +294,11 @@ function App() {
             {opportunityTypes.map((type) => (
               <button
                 key={type}
-                className={
-                  selectedType === type ? 'filter active' : 'filter'
-                }
-                onClick={() => handleTypeChange(type)}
+                className={selectedType === type ? 'filter active' : 'filter'}
+                onClick={() => {
+                  setSelectedType(type)
+                  resetPage()
+                }}
               >
                 {formatLabel(type)}
               </button>
@@ -276,9 +310,10 @@ function App() {
               <span>Work Mode</span>
               <select
                 value={selectedWorkMode}
-                onChange={(event) =>
-                  handleWorkModeChange(event.target.value)
-                }
+                onChange={(event) => {
+                  setSelectedWorkMode(event.target.value)
+                  resetPage()
+                }}
               >
                 {workModes.map((mode) => (
                   <option key={mode} value={mode}>
@@ -292,9 +327,10 @@ function App() {
               <span>Availability</span>
               <select
                 value={selectedAvailability}
-                onChange={(event) =>
-                  handleAvailabilityChange(event.target.value)
-                }
+                onChange={(event) => {
+                  setSelectedAvailability(event.target.value)
+                  resetPage()
+                }}
               >
                 {availabilityStatuses.map((status) => (
                   <option key={status} value={status}>
@@ -305,10 +341,43 @@ function App() {
             </label>
 
             <label className="filter-select">
+              <span>Class Year</span>
+              <select
+                value={selectedClassYear}
+                onChange={(event) => {
+                  setSelectedClassYear(event.target.value)
+                  resetPage()
+                }}
+              >
+                {classYears.map((year) => (
+                  <option key={year} value={year}>
+                    {formatLabel(year)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <form className="major-filter" onSubmit={handleMajorSearch}>
+              <label htmlFor="major-filter-input">Major</label>
+              <div className="major-filter-controls">
+                <input
+                  id="major-filter-input"
+                  value={major}
+                  onChange={(event) => setMajor(event.target.value)}
+                  placeholder="e.g. Computer Science"
+                />
+                <button type="submit">Apply</button>
+              </div>
+            </form>
+
+            <label className="filter-select">
               <span>Sort By</span>
               <select
                 value={sortBy}
-                onChange={(event) => handleSortChange(event.target.value)}
+                onChange={(event) => {
+                  setSortBy(event.target.value)
+                  resetPage()
+                }}
               >
                 <option value="title">Title</option>
                 <option value="deadline">Deadline</option>
@@ -319,14 +388,23 @@ function App() {
               <span>Order</span>
               <select
                 value={direction}
-                onChange={(event) =>
-                  handleDirectionChange(event.target.value)
-                }
+                onChange={(event) => {
+                  setDirection(event.target.value)
+                  resetPage()
+                }}
               >
                 <option value="asc">Ascending</option>
                 <option value="desc">Descending</option>
               </select>
             </label>
+
+            <button
+              className="clear-filters-button"
+              type="button"
+              onClick={handleClearFilters}
+            >
+              Clear Filters
+            </button>
           </div>
 
           <div className="opportunity-grid">
@@ -338,10 +416,7 @@ function App() {
               </p>
             ) : opportunities.length > 0 ? (
               opportunities.map((opportunity) => (
-                <article
-                  className="opportunity-card"
-                  key={opportunity.id}
-                >
+                <article className="opportunity-card" key={opportunity.id}>
                   <div className="card-top">
                     <span className="type-label">
                       {formatLabel(opportunity.opportunityType)}
@@ -362,6 +437,21 @@ function App() {
                     {opportunity.description || 'No description provided.'}
                   </p>
 
+                  <div className="card-eligibility">
+                    <EligibilityStatus status={opportunity.eligibilityStatus} />
+
+                    <p>
+                      Class years:{' '}
+                      {opportunity.eligibleClassYears?.length
+                        ? opportunity.eligibleClassYears.map(formatLabel).join(', ')
+                        : 'Not specified'}
+                    </p>
+
+                    {opportunity.minimumGpa != null && (
+                      <p>Minimum GPA: {opportunity.minimumGpa}</p>
+                    )}
+                  </div>
+
                   <div className="card-footer">
                     <span>
                       Deadline: {formatDate(opportunity.deadline)}
@@ -373,23 +463,24 @@ function App() {
                     >
                       View Details
                     </button>
-
-                    {opportunity.applicationUrl && (
-                      <a
-                        className="details-button"
-                        href={opportunity.applicationUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Apply →
-                      </a>
-                    )}
                   </div>
+
+                  {opportunity.applicationUrl && (
+                    <a
+                      className="details-button card-apply-link"
+                      href={opportunity.applicationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Application Page →
+                    </a>
+                  )}
                 </article>
               ))
             ) : (
               <p className="empty-state">
-                No opportunities match your search and filters. Try a different keyword or clear your search.
+                No opportunities match your filters. Try changing your class
+                year or major, or clear your filters.
               </p>
             )}
           </div>
@@ -462,8 +553,7 @@ function App() {
                 <h2 id="modal-title">{selectedOpportunity.title}</h2>
 
                 <p className="organization">
-                  {selectedOpportunity.organizationName ||
-                    'Organization not listed'}
+                  {selectedOpportunity.organizationName || 'Organization not listed'}
                 </p>
 
                 <div className="modal-metadata">
@@ -474,30 +564,80 @@ function App() {
                     Work Mode: {formatLabel(selectedOpportunity.workMode)}
                   </span>
                   <span>
-                    Availability:{' '}
-                    {formatLabel(selectedOpportunity.availabilityStatus)}
+                    Availability: {formatLabel(selectedOpportunity.availabilityStatus)}
                   </span>
                   <span>
                     Deadline: {formatDate(selectedOpportunity.deadline)}
                   </span>
+                  <span>
+                    Minimum GPA: {selectedOpportunity.minimumGpa ?? 'Not specified'}
+                  </span>
+                  <span>
+                    Eligibility: {formatLabel(selectedOpportunity.eligibilityStatus)}
+                  </span>
                 </div>
+
+                <h3>Who can apply?</h3>
+
+                <p className="modal-description">
+                  Class years:{' '}
+                  {selectedOpportunity.eligibleClassYears?.length
+                    ? selectedOpportunity.eligibleClassYears.map(formatLabel).join(', ')
+                    : 'Not specified'}
+                </p>
+
+                <p className="modal-description">
+                  Eligible majors:{' '}
+                  {selectedOpportunity.eligibleMajors?.length
+                    ? selectedOpportunity.eligibleMajors.join(', ')
+                    : 'Not specified'}
+                </p>
+
+                <p className="modal-description">
+                  Last verified:{' '}
+                  {formatDate(selectedOpportunity.lastVerifiedDate)}
+                </p>
+
+                {selectedOpportunity.eligibilityStatus !== 'VERIFIED' && (
+                  <p className="eligibility-notice">
+                    Eligibility has not been confirmed as verified. Check the
+                    official source before applying.
+                  </p>
+                )}
 
                 <h3>About this opportunity</h3>
 
                 <p className="modal-description">
-                  {selectedOpportunity.description ||
-                    'No description provided.'}
+                  {selectedOpportunity.description || 'No description provided.'}
                 </p>
+
+                {selectedOpportunity.sourceUrl && (
+                  <a
+                    className="details-button modal-apply-button"
+                    href={selectedOpportunity.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View Official Source →
+                  </a>
+                )}
 
                 {selectedOpportunity.applicationUrl && (
                   <a
                     className="details-button modal-apply-button"
                     href={selectedOpportunity.applicationUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                   >
                     Visit Application Page →
                   </a>
+                )}
+
+                {isPastDeadline(selectedOpportunity.deadline) && (
+                  <p className="eligibility-notice">
+                    The listed deadline has passed. Check the official source
+                    for updated application information.
+                  </p>
                 )}
               </>
             ) : null}
