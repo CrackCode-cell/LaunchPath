@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -110,11 +111,14 @@ public class OpportunityService {
             classYear == null || classYear.isBlank() ? null : classYear.trim();
 
         String normalizedMajor =
-            major == null || major.isBlank() ? null : major.trim();
+            major == null || major.isBlank()
+                ? null
+                : major.trim().toLowerCase(Locale.ROOT);
 
         Page<Opportunity> opportunities;
 
-        if (normalizedClassYear != null || normalizedMajor != null) {
+        if (normalizedClassYear != null && normalizedMajor != null) {
+
             opportunities = repository.findByEligibilityFilters(
                 ReviewStatus.APPROVED,
                 opportunityType,
@@ -125,7 +129,33 @@ public class OpportunityService {
                 normalizedMajor,
                 pageable
             );
+
+        } else if (normalizedClassYear != null) {
+
+            opportunities = repository.findByClassYearFilter(
+                ReviewStatus.APPROVED,
+                opportunityType,
+                workMode,
+                availabilityStatus,
+                normalizedSearch,
+                normalizedClassYear,
+                pageable
+            );
+
+        } else if (normalizedMajor != null) {
+
+            opportunities = repository.findByMajorFilter(
+                ReviewStatus.APPROVED,
+                opportunityType,
+                workMode,
+                availabilityStatus,
+                normalizedSearch,
+                normalizedMajor,
+                pageable
+            );
+
         } else if (normalizedSearch == null) {
+
             opportunities = repository.findByFiltersAndReviewStatus(
                 ReviewStatus.APPROVED,
                 opportunityType,
@@ -133,7 +163,9 @@ public class OpportunityService {
                 availabilityStatus,
                 pageable
             );
+
         } else {
+
             opportunities = repository.findByFiltersAndSearchAndReviewStatus(
                 ReviewStatus.APPROVED,
                 opportunityType,

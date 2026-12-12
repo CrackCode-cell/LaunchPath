@@ -61,6 +61,30 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
     @Query("""
         SELECT DISTINCT o FROM Opportunity o
         LEFT JOIN o.eligibleClassYears cy
+        WHERE o.reviewStatus = :reviewStatus
+        AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
+        AND (:workMode IS NULL OR o.workMode = :workMode)
+        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :search IS NULL OR :search = ''
+            OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(COALESCE(o.description, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(COALESCE(o.organizationName, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+        )
+        AND cy = :classYear
+        """)
+    Page<Opportunity> findByClassYearFilter(
+        @Param("reviewStatus") ReviewStatus reviewStatus,
+        @Param("opportunityType") OpportunityType opportunityType,
+        @Param("workMode") WorkMode workMode,
+        @Param("availabilityStatus") AvailabilityStatus availabilityStatus,
+        @Param("search") String search,
+        @Param("classYear") String classYear,
+        Pageable pageable
+    );
+
+    @Query("""
+        SELECT DISTINCT o FROM Opportunity o
         LEFT JOIN o.eligibleMajors m
         WHERE o.reviewStatus = :reviewStatus
         AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
@@ -72,8 +96,34 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
             OR LOWER(COALESCE(o.description, '')) LIKE LOWER(CONCAT('%', :search, '%'))
             OR LOWER(COALESCE(o.organizationName, '')) LIKE LOWER(CONCAT('%', :search, '%'))
         )
-        AND (:classYear IS NULL OR cy = :classYear)
-        AND (:major IS NULL OR LOWER(m) = LOWER(:major))
+        AND LOWER(m) = :major
+        """)
+    Page<Opportunity> findByMajorFilter(
+        @Param("reviewStatus") ReviewStatus reviewStatus,
+        @Param("opportunityType") OpportunityType opportunityType,
+        @Param("workMode") WorkMode workMode,
+        @Param("availabilityStatus") AvailabilityStatus availabilityStatus,
+        @Param("search") String search,
+        @Param("major") String major,
+        Pageable pageable
+    );
+
+    @Query("""
+        SELECT DISTINCT o FROM Opportunity o
+        LEFT JOIN o.eligibleClassYears cy
+        LEFT JOIN o.eligibleMajors m
+        WHERE o.reviewStatus = :reviewStatus
+        AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
+        AND (:workMode IS NULL OR o.workMode = :workMode)
+        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :search IS NULL OR :search = ''
+            OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(COALESCE(o.description, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(COALESCE(o.organizationName, '')) LIKE LOWER(CONCAT('%', :search, '%'))
+        )
+        AND cy = :classYear
+        AND LOWER(m) = :major
         """)
     Page<Opportunity> findByEligibilityFilters(
         @Param("reviewStatus") ReviewStatus reviewStatus,
