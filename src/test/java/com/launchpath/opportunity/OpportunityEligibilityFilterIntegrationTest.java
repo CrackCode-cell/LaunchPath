@@ -1,0 +1,159 @@
+package com.launchpath.opportunity;
+
+import com.launchpath.organization.Organization;
+import com.launchpath.organization.OrganizationRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional
+class OpportunityEligibilityFilterIntegrationTest {
+
+    @Autowired
+    private OpportunityService service;
+
+    @Autowired
+    private OpportunityRepository repository;
+
+    @Autowired
+    private OrganizationRepository organizationRepository;
+
+    private UUID createApprovedOpportunity(
+            String title,
+            Set<String> classYears,
+            Set<String> majors
+    ) {
+        Organization organization = organizationRepository.save(
+                new Organization(
+                        title + " Organization",
+                        "https://example.com",
+                        "Eligibility filter integration test"
+                )
+        );
+
+        Opportunity opportunity = new Opportunity(
+                title,
+                "Testing student eligibility filters.",
+                "Technology",
+                OpportunityType.INTERNSHIP,
+                WorkMode.REMOTE,
+                organization.getName(),
+                "https://example.com/apply",
+                LocalDate.of(2027, 6, 15)
+        );
+
+        opportunity.setOrganization(organization);
+
+        opportunity.updateEligibility(
+                classYears,
+                majors,
+                null,
+                EligibilityStatus.VERIFIED,
+                LocalDate.of(2026, 12, 11),
+                "https://example.com/eligibility"
+        );
+
+        Opportunity saved = repository.save(opportunity);
+
+        service.approve(saved.getId());
+
+        return saved.getId();
+    }
+
+    @Test
+    void classYearFilterReturnsOnlyMatchingOpportunities() {
+        UUID freshmanOpportunity = createApprovedOpportunity(
+                "Freshman Software Internship",
+                Set.of("FRESHMAN"),
+                Set.of("Computer Science")
+        );
+
+        createApprovedOpportunity(
+                "Sophomore Software Internship",
+                Set.of("SOPHOMORE"),
+                Set.of("Computer Science")
+        );
+
+        var results = service.findAll(
+                0, 10, null, null, null,
+                null, "FRESHMAN", null,
+                "title", "asc"
+        );
+
+        assertEquals(1, results.totalElements());
+        assertEquals(
+                freshmanOpportunity,
+                results.content().get(0).id()
+        );
+    }
+
+    @Test
+    void majorFilterIgnoresCapitalizationAndExtraSpaces() {
+        UUID computerScienceOpportunity = createApprovedOpportunity(
+                "Computer Science Internship",
+                Set.of("FRESHMAN"),
+                Set.of("Computer Science")
+        );
+
+        createApprovedOpportunity(
+                "Data Science Internship",
+                Set.of("FRESHMAN"),
+                Set.of("Data Science")
+        );
+
+        var results = service.findAll(
+                0, 10, null, null, null,
+                null, null, "  COMPUTER SCIENCE  ",
+                "title", "asc"
+        );
+
+        assertEquals(1, results.totalElements());
+        assertEquals(
+                computerScienceOpportunity,
+                results.content().get(0).id()
+        );
+    }
+
+    @Test
+    void combinedEligibilityFiltersReturnOnlyMatchingOpportunities() {
+        UUID matchingOpportunity = createApprovedOpportunity(
+                "Freshman Computer Science Internship",
+                Set.of("FRESHMAN"),
+                Set.of("Computer Science")
+        );
+
+        createApprovedOpportunity(
+                "Freshman Mathematics Internship",
+                Set.of("FRESHMAN"),
+                Set.of("Mathematics")
+        );
+
+        createApprovedOpportunity(
+                "Sophomore Computer Science Internship",
+                Set.of("SOPHOMORE"),
+                Set.of("Computer Science")
+        );
+
+        var results = service.findAll(
+                0, 10, null, null, null,
+                null, "FRESHMAN", "Computer Science",
+                "title", "asc"
+        );
+
+        assertEquals(1, results.totalElements());
+        assertEquals(
+                matchingOpportunity,
+                results.content().get(0).id()
+        );
+    }
+}
