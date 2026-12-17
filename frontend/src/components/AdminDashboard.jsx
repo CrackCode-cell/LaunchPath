@@ -38,6 +38,7 @@ function AdminDashboard({ onBack }) {
 
   const [opportunities, setOpportunities] = useState([])
   const [page, setPage] = useState(0)
+  const [refreshKey, setRefreshKey] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
 
@@ -71,8 +72,11 @@ function AdminDashboard({ onBack }) {
       } catch (err) {
         if (!ignore) {
           setError(err.message)
-          setCredentials(null)
-          setOpportunities([])
+
+          if (err.message.includes('Invalid admin username or password.')) {
+            setCredentials(null)
+            setOpportunities([])
+          }
         }
       } finally {
         if (!ignore) setLoading(false)
@@ -84,7 +88,7 @@ function AdminDashboard({ onBack }) {
     return () => {
       ignore = true
     }
-  }, [credentials, page])
+  }, [credentials, page, refreshKey])
 
   function handleLogin(event) {
     event.preventDefault()
@@ -137,7 +141,8 @@ function AdminDashboard({ onBack }) {
         await rejectOpportunity(id, credentials.username, credentials.password)
       }
 
-      setSuccess(`"${opportunity.title}" was ${action}d.`)
+      const actionLabel = action === 'approve' ? 'approved' : 'rejected'
+      setSuccess(`"${opportunity.title}" was ${actionLabel}.`)
       setTotalElements((count) => Math.max(0, count - 1))
 
       if (opportunities.length === 1 && page > 0) {
@@ -242,7 +247,7 @@ function AdminDashboard({ onBack }) {
 
               <button
                 type="button"
-                onClick={() => setPage(0)}
+                onClick={() => setRefreshKey((current) => current + 1)}
                 disabled={loading}
               >
                 Refresh
