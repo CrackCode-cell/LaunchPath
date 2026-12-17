@@ -1,5 +1,20 @@
 const API_BASE_URL = `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')}/api/v1/opportunities`
 
+function normalizePage(page) {
+  const value = Number(page)
+  return Number.isInteger(value) && value >= 0 ? value : 0
+}
+
+function normalizePageSize(size) {
+  const value = Number(size)
+
+  if (!Number.isFinite(value)) {
+    return 10
+  }
+
+  return Math.min(50, Math.max(1, Math.floor(value)))
+}
+
 export async function fetchOpportunities({
   page = 0,
   size = 10,
@@ -13,8 +28,8 @@ export async function fetchOpportunities({
   direction = 'asc',
 } = {}) {
   const params = new URLSearchParams({
-    page: String(page),
-    size: String(size),
+    page: String(normalizePage(page)),
+    size: String(normalizePageSize(size)),
     sortBy,
     direction,
   })
