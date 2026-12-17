@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import AdminDashboard from './components/AdminDashboard'
 
 import {
   fetchOpportunities,
@@ -81,6 +82,7 @@ function EligibilityStatus({ status }) {
 }
 
 function App() {
+  const [showAdmin, setShowAdmin] = useState(false)
   const [search, setSearch] = useState('')
   const [submittedSearch, setSubmittedSearch] = useState('')
 
@@ -224,6 +226,10 @@ function App() {
     setCurrentPage((page) => Math.min(totalPages - 1, page + 1))
   }
 
+  if (showAdmin) {
+    return <AdminDashboard onBack={() => setShowAdmin(false)} />
+  }
+
   return (
     <div className="app">
       <nav className="navbar">
@@ -234,8 +240,12 @@ function App() {
         <div className="nav-links">
           <a href="#opportunities">Explore</a>
           <a href="#about">About</a>
-          <button className="sign-in-button" type="button" disabled>
-            Sign in
+          <button
+            className="sign-in-button"
+            type="button"
+            onClick={() => setShowAdmin(true)}
+          >
+            Admin
           </button>
         </div>
       </nav>
