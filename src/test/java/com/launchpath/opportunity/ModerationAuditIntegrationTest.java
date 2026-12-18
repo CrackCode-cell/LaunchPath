@@ -1,0 +1,132 @@
+package com.launchpath.opportunity;
+
+import com.launchpath.organization.Organization;
+import com.launchpath.organization.OrganizationRepository;
+import com.launchpath.opportunity.dto.CreateOpportunityRequest;
+
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class ModerationAuditIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private OpportunityService opportunityService;
+
+    @Autowired
+    private OrganizationRepository organizationRepository;
+
+    private UUID createPendingOpportunity() {
+        Organization organization = organizationRepository.save(
+                new Organization(
+                        "Audit Test Company",
+                        "https://example.com",
+                        "Organization for moderation audit tests"
+                )
+        );
+
+        CreateOpportunityRequest request = new CreateOpportunityRequest(
+                "Audit Test Software Engineering Internship",
+                "Test opportunity for moderation history.",
+                "Computer Science",
+                OpportunityType.INTERNSHIP,
+                WorkMode.REMOTE,
+                organization.getId(),
+                "https://example.com/internship",
+                LocalDate.of(2027, 6, 30)
+        );
+
+        return opportunityService.create(request).id();
+    }
+
+    @Test
+    @WithMockUser(username = "review-admin", roles = "ADMIN")
+    void approvalCreatesAuditRecordWithCorrectAdmin() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        mockMvc.perform(
+                patch("/api/v1/admin/opportunities/{id}/approve", opportunityId)
+        )
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].opportunityId").value(opportunityId.toString()))
+                .andExpect(jsonPath("$[0].opportunityTitle")
+                        .value("Audit Test Software Engineering Internship"))
+                .andExpect(jsonPath("$[0].previousStatus").value("PENDING"))
+                .andExpect(jsonPath("$[0].newStatus").value("APPROVED"))
+                .andExpect(jsonPath("$[0].reviewedBy").value("review-admin"))
+                .andExpect(jsonPath("$[0].reviewedAt").exists());
+    }
+
+    @Test
+    @WithMockUser(username = "rejection-admin", roles = "ADMIN")
+    void rejectionCreatesAuditRecordWithCorrectAdmin() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        mockMvc.perform(
+                patch("/api/v1/admin/opportunities/{id}/reject", opportunityId)
+        )
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].previousStatus").value("PENDING"))
+                .andExpect(jsonPath("$[0].newStatus").value("REJECTED"))
+                .andExpect(jsonPath("$[0].reviewedBy").value("rejection-admin"))
+                .andExpect(jsonPath("$[0].reviewedAt").exists());
+    }
+
+    @Test
+    void anonymousUserCannotAccessModerationHistory() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        
+        )
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void regularUserCannotAccessModerationHistory() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .with(user("regular-user").roles("USER"))
+        )
+                .andExpect(status().isForbidden());
+    }
+}

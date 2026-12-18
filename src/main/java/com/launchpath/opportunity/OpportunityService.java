@@ -1,5 +1,11 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.audit.ModerationAudit;
+
+import com.launchpath.audit.ModerationAuditResponse;
+
+import com.launchpath.audit.ModerationAuditRepository;
+
 import com.launchpath.common.PageResponse;
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 import com.launchpath.opportunity.dto.UpdateOpportunityRequest;
@@ -23,13 +29,16 @@ public class OpportunityService {
 
     private final OpportunityRepository repository;
     private final OrganizationRepository organizationRepository;
+    private final ModerationAuditRepository auditRepository;
 
     public OpportunityService(
         OpportunityRepository repository,
-        OrganizationRepository organizationRepository
+        OrganizationRepository organizationRepository,
+            ModerationAuditRepository auditRepository
     ) {
         this.repository = repository;
         this.organizationRepository = organizationRepository;
+        this.auditRepository = auditRepository;
     }
 
     @Transactional(readOnly = true)
@@ -196,15 +205,48 @@ public class OpportunityService {
 
     @Transactional
     public OpportunityResponse approve(UUID id) {
-        Opportunity opportunity = findPendingOpportunity(id);
-        opportunity.approve();
-        return OpportunityResponse.from(opportunity);
+        return reviewOpportunity(id, ReviewStatus.APPROVED);
     }
 
     @Transactional
     public OpportunityResponse reject(UUID id) {
+        return reviewOpportunity(id, ReviewStatus.REJECTED);
+    }
+
+    private OpportunityResponse reviewOpportunity(
+            UUID id,
+            ReviewStatus newStatus
+    ) {
         Opportunity opportunity = findPendingOpportunity(id);
-        opportunity.reject();
+
+        ReviewStatus previousStatus = opportunity.getReviewStatus();
+
+        var authentication =
+                org.springframework.security.core.context.SecurityContextHolder
+                        .getContext()
+                        .getAuthentication();
+
+        String reviewedBy = authentication != null && authentication.isAuthenticated()
+                ? authentication.getName()
+                : "system";
+
+        ModerationAudit audit = new ModerationAudit(
+                opportunity.getId(),
+                opportunity.getTitle(),
+                previousStatus,
+                newStatus,
+                reviewedBy,
+                java.time.Instant.now()
+        );
+
+        if (newStatus == ReviewStatus.APPROVED) {
+            opportunity.approve();
+        } else {
+            opportunity.reject();
+        }
+
+        auditRepository.save(audit);
+
         return OpportunityResponse.from(opportunity);
     }
 
@@ -310,4 +352,14 @@ public class OpportunityService {
 
         repository.delete(opportunity);
     }
+
+    @Transactional(readOnly = true)
+    public List<ModerationAuditResponse> findModerationHistory(UUID id) {
+        return auditRepository
+                .findByOpportunityIdOrderByReviewedAtDesc(id)
+                .stream()
+                .map(ModerationAuditResponse::from)
+                .toList();
+    }
+
 }

@@ -1,12 +1,15 @@
 package com.launchpath.opportunity;
 
+import com.launchpath.audit.ModerationAuditResponse;
 import com.launchpath.common.PageResponse;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import org.springframework.http.HttpStatus;
+
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -20,7 +23,6 @@ public class AdminOpportunityController {
         this.service = service;
     }
 
-    // View opportunities awaiting administrative review.
     @GetMapping("/pending")
     public PageResponse<OpportunityResponse> findPending(
             @RequestParam(defaultValue = "0")
@@ -32,15 +34,20 @@ public class AdminOpportunityController {
         return service.findPending(page, size);
     }
 
-    // Approve a pending opportunity.
     @PatchMapping("/{id}/approve")
     public OpportunityResponse approve(@PathVariable UUID id) {
         return service.approve(id);
     }
 
-    // Reject a pending opportunity.
     @PatchMapping("/{id}/reject")
     public OpportunityResponse reject(@PathVariable UUID id) {
         return service.reject(id);
+    }
+
+    @GetMapping("/{id}/history")
+    public List<ModerationAuditResponse> findHistory(
+            @PathVariable UUID id) {
+
+        return service.findModerationHistory(id);
     }
 }
