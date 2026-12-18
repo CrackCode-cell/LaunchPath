@@ -42,3 +42,25 @@ Paginated responses use this structure:
   "totalPages": 0,
   "last": true
 }
+
+## Moderation history
+
+### Get opportunity moderation history
+
+**Endpoint:** `GET /api/v1/admin/opportunities/{id}/history`
+
+**Authentication:** Administrator required.
+
+Returns a paginated history of moderation decisions for the specified
+opportunity. Records are ordered by review timestamp, newest first.
+
+| Parameter | Required | Default | Description |
+|---|---|---:|---|
+| `id` | Yes | — | Opportunity UUID in the URL |
+| `page` | No | `0` | Zero-based page index |
+| `size` | No | `10` | Number of records per page; maximum 50 |
+
+**Example request:**
+
+```http
+GET /api/v1/admin/opportunities/OPPORTUNITY_UUID/history?page=0&size=2

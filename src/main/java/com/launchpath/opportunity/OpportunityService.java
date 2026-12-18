@@ -354,12 +354,25 @@ public class OpportunityService {
     }
 
     @Transactional(readOnly = true)
-    public List<ModerationAuditResponse> findModerationHistory(UUID id) {
-        return auditRepository
-                .findByOpportunityIdOrderByReviewedAtDesc(id)
-                .stream()
-                .map(ModerationAuditResponse::from)
-                .toList();
+    public PageResponse<ModerationAuditResponse> findModerationHistory(
+            UUID id,
+            int page,
+            int size
+    ) {
+        var pageable = org.springframework.data.domain.PageRequest.of(
+                page,
+                size,
+                org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC,
+                        "reviewedAt"
+                )
+        );
+
+        var auditPage = auditRepository
+                .findByOpportunityIdOrderByReviewedAtDesc(id, pageable)
+                .map(ModerationAuditResponse::from);
+
+        return PageResponse.from(auditPage);
     }
 
 }

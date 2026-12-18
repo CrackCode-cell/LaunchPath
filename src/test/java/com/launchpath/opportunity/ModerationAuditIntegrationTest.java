@@ -2,6 +2,10 @@ package com.launchpath.opportunity;
 
 import com.launchpath.organization.Organization;
 import com.launchpath.organization.OrganizationRepository;
+import com.launchpath.audit.ModerationAudit;
+import com.launchpath.audit.ModerationAuditRepository;
+import com.launchpath.audit.ModerationAudit;
+import com.launchpath.audit.ModerationAuditRepository;
 import com.launchpath.opportunity.dto.CreateOpportunityRequest;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.Instant;
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -39,6 +45,9 @@ class ModerationAuditIntegrationTest {
 
     @Autowired
     private OrganizationRepository organizationRepository;
+
+    @Autowired
+    private ModerationAuditRepository auditRepository;
 
     private UUID createPendingOpportunity() {
         Organization organization = organizationRepository.save(
@@ -77,14 +86,14 @@ class ModerationAuditIntegrationTest {
                 get("/api/v1/admin/opportunities/{id}/history", opportunityId)
         )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].opportunityId").value(opportunityId.toString()))
-                .andExpect(jsonPath("$[0].opportunityTitle")
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].opportunityId").value(opportunityId.toString()))
+                .andExpect(jsonPath("$.content[0].opportunityTitle")
                         .value("Audit Test Software Engineering Internship"))
-                .andExpect(jsonPath("$[0].previousStatus").value("PENDING"))
-                .andExpect(jsonPath("$[0].newStatus").value("APPROVED"))
-                .andExpect(jsonPath("$[0].reviewedBy").value("review-admin"))
-                .andExpect(jsonPath("$[0].reviewedAt").exists());
+                .andExpect(jsonPath("$.content[0].previousStatus").value("PENDING"))
+                .andExpect(jsonPath("$.content[0].newStatus").value("APPROVED"))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("review-admin"))
+                .andExpect(jsonPath("$.content[0].reviewedAt").exists());
     }
 
     @Test
@@ -101,11 +110,132 @@ class ModerationAuditIntegrationTest {
                 get("/api/v1/admin/opportunities/{id}/history", opportunityId)
         )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].previousStatus").value("PENDING"))
-                .andExpect(jsonPath("$[0].newStatus").value("REJECTED"))
-                .andExpect(jsonPath("$[0].reviewedBy").value("rejection-admin"))
-                .andExpect(jsonPath("$[0].reviewedAt").exists());
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].previousStatus").value("PENDING"))
+                .andExpect(jsonPath("$.content[0].newStatus").value("REJECTED"))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("rejection-admin"))
+                .andExpect(jsonPath("$.content[0].reviewedAt").exists());
+    }
+
+
+    @Test
+    @WithMockUser(username = "pagination-admin", roles = "ADMIN")
+    void moderationHistoryReturnsCorrectPagesInNewestFirstOrder() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.APPROVED,
+                "admin-one",
+                Instant.parse("2026-12-15T10:00:00Z")
+        ));
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.REJECTED,
+                "admin-two",
+                Instant.parse("2026-12-16T10:00:00Z")
+        ));
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.APPROVED,
+                "admin-three",
+                Instant.parse("2026-12-17T10:00:00Z")
+        ));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .param("page", "0")
+                        .param("size", "2")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.last").value(false))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("admin-three"))
+                .andExpect(jsonPath("$.content[1].reviewedBy").value("admin-two"));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .param("page", "1")
+                        .param("size", "2")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.last").value(true))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("admin-one"));
+    }
+
+
+    @Test
+    @WithMockUser(username = "history-admin", roles = "ADMIN")
+    void moderationHistorySupportsPaginationAndNewestFirstOrdering() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.APPROVED,
+                "admin-one",
+                Instant.parse("2026-12-15T10:00:00Z")
+        ));
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.REJECTED,
+                "admin-two",
+                Instant.parse("2026-12-16T10:00:00Z")
+        ));
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.APPROVED,
+                "admin-three",
+                Instant.parse("2026-12-17T10:00:00Z")
+        ));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .param("page", "0")
+                        .param("size", "2")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.last").value(false))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("admin-three"))
+                .andExpect(jsonPath("$.content[1].reviewedBy").value("admin-two"));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .param("page", "1")
+                        .param("size", "2")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.last").value(true))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("admin-one"));
     }
 
     @Test
@@ -130,3 +260,4 @@ class ModerationAuditIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 }
+

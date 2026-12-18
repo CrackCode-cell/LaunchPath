@@ -1,6 +1,5 @@
 package com.launchpath.opportunity;
 
-import com.launchpath.audit.ModerationAuditResponse;
 import com.launchpath.common.PageResponse;
 
 import jakarta.validation.constraints.Max;
@@ -9,7 +8,6 @@ import jakarta.validation.constraints.Min;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -45,9 +43,11 @@ public class AdminOpportunityController {
     }
 
     @GetMapping("/{id}/history")
-    public List<ModerationAuditResponse> findHistory(
-            @PathVariable UUID id) {
+    public PageResponse<com.launchpath.audit.ModerationAuditResponse> findHistory(
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
 
-        return service.findModerationHistory(id);
+        return service.findModerationHistory(id, page, size);
     }
 }
