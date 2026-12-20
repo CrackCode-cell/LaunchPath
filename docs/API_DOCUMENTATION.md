@@ -42,6 +42,7 @@ Paginated responses use this structure:
   "totalPages": 0,
   "last": true
 }
+```
 
 ## Moderation history
 
@@ -59,6 +60,10 @@ opportunity. Records are ordered by review timestamp, newest first.
 | `id` | Yes | — | Opportunity UUID in the URL |
 | `page` | No | `0` | Zero-based page index |
 | `size` | No | `10` | Number of records per page; maximum 50 |
+| `reviewedBy` | No | — | Filter by reviewer username; case-insensitive |
+| `decision` | No | — | Filter by final decision: `APPROVED` or `REJECTED` |
+
+Reviewer and decision filters can be used independently or together.
 
 **Example request:**
 

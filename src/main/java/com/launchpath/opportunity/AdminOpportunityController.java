@@ -46,8 +46,12 @@ public class AdminOpportunityController {
     public PageResponse<com.launchpath.audit.ModerationAuditResponse> findHistory(
             @PathVariable UUID id,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+            @RequestParam(required = false) String reviewedBy,
+            @RequestParam(required = false) ReviewStatus decision) {
 
-        return service.findModerationHistory(id, page, size);
+        return service.findModerationHistory(
+                id, page, size, reviewedBy, decision
+        );
     }
 }

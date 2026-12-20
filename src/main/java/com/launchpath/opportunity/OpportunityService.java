@@ -357,22 +357,46 @@ public class OpportunityService {
     public PageResponse<ModerationAuditResponse> findModerationHistory(
             UUID id,
             int page,
-            int size
+            int size,
+            String reviewedBy,
+            ReviewStatus decision
     ) {
-        var pageable = org.springframework.data.domain.PageRequest.of(
+        var pageable = PageRequest.of(
                 page,
                 size,
-                org.springframework.data.domain.Sort.by(
-                        org.springframework.data.domain.Sort.Direction.DESC,
-                        "reviewedAt"
-                )
+                Sort.by(Sort.Direction.DESC, "reviewedAt")
         );
 
-        var auditPage = auditRepository
-                .findByOpportunityIdOrderByReviewedAtDesc(id, pageable)
-                .map(ModerationAuditResponse::from);
+        String normalizedReviewer =
+                reviewedBy == null || reviewedBy.isBlank()
+                        ? null
+                        : reviewedBy.trim();
 
-        return PageResponse.from(auditPage);
+        Page<ModerationAudit> audits;
+
+        if (normalizedReviewer != null && decision != null) {
+            audits = auditRepository
+                    .findByOpportunityIdAndReviewedByIgnoreCaseAndNewStatusOrderByReviewedAtDesc(
+                            id, normalizedReviewer, decision, pageable
+                    );
+        } else if (normalizedReviewer != null) {
+            audits = auditRepository
+                    .findByOpportunityIdAndReviewedByIgnoreCaseOrderByReviewedAtDesc(
+                            id, normalizedReviewer, pageable
+                    );
+        } else if (decision != null) {
+            audits = auditRepository
+                    .findByOpportunityIdAndNewStatusOrderByReviewedAtDesc(
+                            id, decision, pageable
+                    );
+        } else {
+            audits = auditRepository
+                    .findByOpportunityIdOrderByReviewedAtDesc(id, pageable);
+        }
+
+        return PageResponse.from(
+                audits.map(ModerationAuditResponse::from)
+        );
     }
 
 }

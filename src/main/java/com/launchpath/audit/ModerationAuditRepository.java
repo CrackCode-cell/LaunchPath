@@ -1,5 +1,6 @@
 package com.launchpath.audit;
 
+import com.launchpath.opportunity.ReviewStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,25 @@ public interface ModerationAuditRepository
 
     Page<ModerationAudit> findByOpportunityIdOrderByReviewedAtDesc(
             UUID opportunityId,
+            Pageable pageable
+    );
+
+    Page<ModerationAudit> findByOpportunityIdAndReviewedByIgnoreCaseOrderByReviewedAtDesc(
+            UUID opportunityId,
+            String reviewedBy,
+            Pageable pageable
+    );
+
+    Page<ModerationAudit> findByOpportunityIdAndNewStatusOrderByReviewedAtDesc(
+            UUID opportunityId,
+            ReviewStatus newStatus,
+            Pageable pageable
+    );
+
+    Page<ModerationAudit> findByOpportunityIdAndReviewedByIgnoreCaseAndNewStatusOrderByReviewedAtDesc(
+            UUID opportunityId,
+            String reviewedBy,
+            ReviewStatus newStatus,
             Pageable pageable
     );
 }

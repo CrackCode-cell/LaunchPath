@@ -239,6 +239,63 @@ class ModerationAuditIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "filter-admin", roles = "ADMIN")
+    void moderationHistoryCanFilterByReviewerAndDecision() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId, "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING, ReviewStatus.APPROVED,
+                "admin-one", Instant.parse("2026-12-15T10:00:00Z")
+        ));
+        auditRepository.save(new ModerationAudit(
+                opportunityId, "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING, ReviewStatus.REJECTED,
+                "admin-two", Instant.parse("2026-12-16T10:00:00Z")
+        ));
+        auditRepository.save(new ModerationAudit(
+                opportunityId, "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING, ReviewStatus.APPROVED,
+                "admin-three", Instant.parse("2026-12-17T10:00:00Z")
+        ));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .param("reviewedBy", "ADMIN-TWO")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("admin-two"));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .param("decision", "APPROVED")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .param("reviewedBy", "admin-three")
+                        .param("decision", "APPROVED")
+                        .param("page", "0")
+                        .param("size", "1")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("admin-three"));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/{id}/history", opportunityId)
+                        .param("reviewedBy", "unknown-admin")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.content.length()").value(0));
+    }
+
+    @Test
     void anonymousUserCannotAccessModerationHistory() throws Exception {
         UUID opportunityId = createPendingOpportunity();
 
