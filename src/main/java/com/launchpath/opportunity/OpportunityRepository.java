@@ -135,4 +135,5 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
         @Param("major") String major,
         Pageable pageable
     );
+    long countByReviewStatus(ReviewStatus reviewStatus);
 }

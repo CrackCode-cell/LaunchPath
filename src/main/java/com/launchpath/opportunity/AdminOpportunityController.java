@@ -21,6 +21,11 @@ public class AdminOpportunityController {
         this.service = service;
     }
 
+    @GetMapping("/summary")
+    public AdminOpportunitySummary getSummary() {
+        return service.getAdminSummary();
+    }
+
     @GetMapping("/pending")
     public PageResponse<OpportunityResponse> findPending(
             @RequestParam(defaultValue = "0")

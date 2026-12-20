@@ -44,6 +44,21 @@ Paginated responses use this structure:
 }
 ```
 
+## Admin moderation summary
+
+Returns the number of opportunities in each moderation status.
+
+**Endpoint:** `GET /api/v1/admin/opportunities/summary`
+
+**Example response:**
+```json
+{
+  "pending": 1,
+  "approved": 1,
+  "rejected": 1
+}
+```
+
 ## Moderation history
 
 ### Get opportunity moderation history

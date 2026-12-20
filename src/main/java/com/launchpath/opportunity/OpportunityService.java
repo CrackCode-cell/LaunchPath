@@ -191,6 +191,15 @@ public class OpportunityService {
     }
 
     @Transactional(readOnly = true)
+    public AdminOpportunitySummary getAdminSummary() {
+        return new AdminOpportunitySummary(
+                repository.countByReviewStatus(ReviewStatus.PENDING),
+                repository.countByReviewStatus(ReviewStatus.APPROVED),
+                repository.countByReviewStatus(ReviewStatus.REJECTED)
+        );
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<OpportunityResponse> findPending(int page, int size) {
         Pageable pageable = PageRequest.of(
             page, size, Sort.by(Sort.Direction.DESC, "id")

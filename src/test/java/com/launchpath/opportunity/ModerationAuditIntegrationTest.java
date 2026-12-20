@@ -316,5 +316,21 @@ class ModerationAuditIntegrationTest {
         )
                 .andExpect(status().isForbidden());
     }
+    @Test
+    @WithMockUser(username = "summary-admin", roles = "ADMIN")
+    void adminSummaryReturnsReviewStatusCounts() throws Exception {
+        UUID pendingId = createPendingOpportunity();
+        UUID approvedId = createPendingOpportunity();
+        UUID rejectedId = createPendingOpportunity();
+
+        opportunityService.approve(approvedId);
+        opportunityService.reject(rejectedId);
+
+        mockMvc.perform(get("/api/v1/admin/opportunities/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pending").value(1))
+                .andExpect(jsonPath("$.approved").value(1))
+                .andExpect(jsonPath("$.rejected").value(1));
+    }
 }
 
