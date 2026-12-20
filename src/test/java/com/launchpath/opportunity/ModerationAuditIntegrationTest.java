@@ -332,5 +332,103 @@ class ModerationAuditIntegrationTest {
                 .andExpect(jsonPath("$.approved").value(1))
                 .andExpect(jsonPath("$.rejected").value(1));
     }
-}
 
+
+    @Test
+    @WithMockUser(username = "global-history-admin", roles = "ADMIN")
+    void globalModerationHistorySupportsPaginationAndNewestFirstOrdering() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.APPROVED,
+                "global-admin-one",
+                Instant.parse("2026-12-15T10:00:00Z")
+        ));
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.REJECTED,
+                "global-admin-two",
+                Instant.parse("2026-12-16T10:00:00Z")
+        ));
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.APPROVED,
+                "global-admin-three",
+                Instant.parse("2026-12-17T10:00:00Z")
+        ));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/history")
+                        .param("page", "0")
+                        .param("size", "2")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("global-admin-three"))
+                .andExpect(jsonPath("$.content[1].reviewedBy").value("global-admin-two"));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/history")
+                        .param("page", "1")
+                        .param("size", "2")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("global-admin-one"));
+    }
+
+    @Test
+    @WithMockUser(username = "global-filter-admin", roles = "ADMIN")
+    void globalModerationHistorySupportsCombinedReviewerAndDecisionFilters() throws Exception {
+        UUID opportunityId = createPendingOpportunity();
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.APPROVED,
+                "global-admin-one",
+                Instant.parse("2026-12-15T10:00:00Z")
+        ));
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.REJECTED,
+                "global-admin-two",
+                Instant.parse("2026-12-16T10:00:00Z")
+        ));
+
+        auditRepository.save(new ModerationAudit(
+                opportunityId,
+                "Audit Test Software Engineering Internship",
+                ReviewStatus.PENDING,
+                ReviewStatus.APPROVED,
+                "global-admin-three",
+                Instant.parse("2026-12-17T10:00:00Z")
+        ));
+
+        mockMvc.perform(
+                get("/api/v1/admin/opportunities/history")
+                        .param("reviewedBy", "GLOBAL-ADMIN-THREE")
+                        .param("decision", "APPROVED")
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].reviewedBy").value("global-admin-three"))
+                .andExpect(jsonPath("$.content[0].newStatus").value("APPROVED"));
+    }
+
+}
