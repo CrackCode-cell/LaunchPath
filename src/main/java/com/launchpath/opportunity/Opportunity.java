@@ -159,6 +159,20 @@ public class Opportunity {
         }
     }
 
+    public boolean expireIfPastDeadline(LocalDate today) {
+        if (deadline == null || !deadline.isBefore(today)) {
+            return false;
+        }
+
+        if (availabilityStatus == AvailabilityStatus.CLOSED
+                || availabilityStatus == AvailabilityStatus.EXPIRED) {
+            return false;
+        }
+
+        availabilityStatus = AvailabilityStatus.EXPIRED;
+        return true;
+    }
+
     public void approve() {
         this.reviewStatus = ReviewStatus.APPROVED;
     }
