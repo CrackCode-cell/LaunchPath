@@ -156,4 +156,49 @@ class OpportunityEligibilityFilterIntegrationTest {
                 results.content().get(0).id()
         );
     }
+
+
+    @Test
+    void publicSearchOnlyReturnsApprovedOpportunities() {
+        UUID approvedId = createApprovedOpportunity(
+                "Approved Software Engineering Internship",
+                Set.of("FRESHMAN"),
+                Set.of("Computer Science")
+        );
+
+        Organization organization = organizationRepository.save(
+                new Organization(
+                        "Pending Test Organization",
+                        "https://example.com",
+                        "Pending opportunity visibility test"
+                )
+        );
+
+        Opportunity pending = new Opportunity(
+                "Pending Software Engineering Internship",
+                "This opportunity has not been reviewed.",
+                "Technology",
+                OpportunityType.INTERNSHIP,
+                WorkMode.REMOTE,
+                organization.getName(),
+                "https://example.com/apply",
+                LocalDate.of(2027, 6, 15)
+        );
+
+        pending.setOrganization(organization);
+        repository.save(pending);
+
+        var results = service.findAll(
+                0, 10, null, null, null,
+                "Software Engineering", "title", "asc"
+        );
+
+        assertEquals(1, results.totalElements());
+        assertEquals(approvedId, results.content().get(0).id());
+        assertEquals(
+                "Approved Software Engineering Internship",
+                results.content().get(0).title()
+        );
+    }
+
 }
