@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import AdminDashboard from './components/AdminDashboard'
+import AuthControls from './components/AuthControls'
+import StudentIdentity from './components/StudentIdentity'
+import StudentProfilePanel from './components/StudentProfilePanel'
 
 import {
   fetchOpportunities,
@@ -35,6 +38,7 @@ const classYears = [
 ]
 
 const PAGE_SIZE = 9
+const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY)
 
 function formatLabel(value) {
   if (!value) return 'Not specified'
@@ -240,6 +244,13 @@ function App() {
         <div className="nav-links">
           <a href="#opportunities">Explore</a>
           <a href="#about">About</a>
+          {clerkEnabled && (
+            <>
+              <AuthControls />
+              <StudentIdentity />
+              <StudentProfilePanel />
+            </>
+          )}
           <button
             className="sign-in-button"
             type="button"
