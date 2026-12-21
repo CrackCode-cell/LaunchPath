@@ -4,6 +4,7 @@ import {
   fetchCurrentStudent,
   updateStudentProfile,
 } from '../api/studentApi'
+import { validateStudentProfile } from '../api/studentProfileValidation'
 
 const emptyProfile = {
   displayName: '',
@@ -85,6 +86,14 @@ function StudentProfilePanel() {
 
   async function handleSubmit(event) {
     event.preventDefault()
+
+    const validationError = validateStudentProfile(profile)
+    if (validationError) {
+      setError(validationError)
+      setSuccess('')
+      return
+    }
+
     setSaving(true)
     setError('')
     setSuccess('')
