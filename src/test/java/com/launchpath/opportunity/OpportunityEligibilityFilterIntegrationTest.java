@@ -70,6 +70,37 @@ class OpportunityEligibilityFilterIntegrationTest {
         return saved.getId();
     }
 
+
+    private UUID createApprovedOpportunityWithDeadline(
+            String title,
+            LocalDate deadline
+    ) {
+        Organization organization = organizationRepository.save(
+                new Organization(
+                        title + " Organization",
+                        "https://example.com",
+                        "Availability filter integration test"
+                )
+        );
+
+        Opportunity opportunity = new Opportunity(
+                title,
+                "Testing default availability filtering.",
+                "Technology",
+                OpportunityType.INTERNSHIP,
+                WorkMode.REMOTE,
+                organization.getName(),
+                "https://example.com/apply",
+                deadline
+        );
+
+        opportunity.setOrganization(organization);
+
+        Opportunity saved = repository.save(opportunity);
+        service.approve(saved.getId());
+        return saved.getId();
+    }
+
     @Test
     void classYearFilterReturnsOnlyMatchingOpportunities() {
         UUID freshmanOpportunity = createApprovedOpportunity(
@@ -276,6 +307,42 @@ class OpportunityEligibilityFilterIntegrationTest {
 
         assertEquals(1, organizationResults.totalElements());
         assertEquals(organizationMatch, organizationResults.content().get(0).id());
+    }
+
+
+    @Test
+    void defaultPublicSearchExcludesOverdueOpportunitiesButExplicitStatusFilterWorks() {
+        UUID overdueId = createApprovedOpportunityWithDeadline(
+                "Overdue Unknown Internship",
+                LocalDate.now().minusDays(1)
+        );
+
+        UUID futureId = createApprovedOpportunityWithDeadline(
+                "Future Unknown Internship",
+                LocalDate.now().plusDays(10)
+        );
+
+        var defaultResults = service.findAll(
+                0, 10, null, null, null,
+                null, null, null,
+                "title", "asc"
+        );
+
+        assertEquals(1, defaultResults.totalElements());
+        assertEquals(futureId, defaultResults.content().get(0).id());
+
+        var explicitUnknownResults = service.findAll(
+                0, 10, null, null, AvailabilityStatus.UNKNOWN,
+                null, null, null,
+                "title", "asc"
+        );
+
+        assertEquals(2, explicitUnknownResults.totalElements());
+        assertEquals(
+                true,
+                explicitUnknownResults.content().stream()
+                        .anyMatch(opportunity -> opportunity.id().equals(overdueId))
+        );
     }
 
 }

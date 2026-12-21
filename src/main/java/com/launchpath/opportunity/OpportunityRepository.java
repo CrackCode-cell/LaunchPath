@@ -18,7 +18,16 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
         WHERE o.reviewStatus = :reviewStatus
         AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
         AND (:workMode IS NULL OR o.workMode = :workMode)
-        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :availabilityStatus IS NOT NULL
+            OR (
+                o.availabilityStatus NOT IN (
+                    com.launchpath.opportunity.AvailabilityStatus.CLOSED,
+                    com.launchpath.opportunity.AvailabilityStatus.EXPIRED
+                )
+                AND (o.deadline IS NULL OR o.deadline >= CURRENT_DATE)
+            )
+        )
         """)
     Page<Opportunity> findByFiltersAndReviewStatus(
         @Param("reviewStatus") ReviewStatus reviewStatus,
@@ -42,7 +51,16 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
         WHERE o.reviewStatus = :reviewStatus
         AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
         AND (:workMode IS NULL OR o.workMode = :workMode)
-        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :availabilityStatus IS NOT NULL
+            OR (
+                o.availabilityStatus NOT IN (
+                    com.launchpath.opportunity.AvailabilityStatus.CLOSED,
+                    com.launchpath.opportunity.AvailabilityStatus.EXPIRED
+                )
+                AND (o.deadline IS NULL OR o.deadline >= CURRENT_DATE)
+            )
+        )
         AND (
             :search IS NULL OR :search = ''
             OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
@@ -65,7 +83,16 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
         WHERE o.reviewStatus = :reviewStatus
         AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
         AND (:workMode IS NULL OR o.workMode = :workMode)
-        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :availabilityStatus IS NOT NULL
+            OR (
+                o.availabilityStatus NOT IN (
+                    com.launchpath.opportunity.AvailabilityStatus.CLOSED,
+                    com.launchpath.opportunity.AvailabilityStatus.EXPIRED
+                )
+                AND (o.deadline IS NULL OR o.deadline >= CURRENT_DATE)
+            )
+        )
         AND (
             :search IS NULL OR :search = ''
             OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
@@ -90,7 +117,16 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
         WHERE o.reviewStatus = :reviewStatus
         AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
         AND (:workMode IS NULL OR o.workMode = :workMode)
-        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :availabilityStatus IS NOT NULL
+            OR (
+                o.availabilityStatus NOT IN (
+                    com.launchpath.opportunity.AvailabilityStatus.CLOSED,
+                    com.launchpath.opportunity.AvailabilityStatus.EXPIRED
+                )
+                AND (o.deadline IS NULL OR o.deadline >= CURRENT_DATE)
+            )
+        )
         AND (
             :search IS NULL OR :search = ''
             OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
@@ -116,7 +152,16 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
         WHERE o.reviewStatus = :reviewStatus
         AND (:opportunityType IS NULL OR o.opportunityType = :opportunityType)
         AND (:workMode IS NULL OR o.workMode = :workMode)
-        AND (:availabilityStatus IS NULL OR o.availabilityStatus = :availabilityStatus)
+        AND (
+            :availabilityStatus IS NOT NULL
+            OR (
+                o.availabilityStatus NOT IN (
+                    com.launchpath.opportunity.AvailabilityStatus.CLOSED,
+                    com.launchpath.opportunity.AvailabilityStatus.EXPIRED
+                )
+                AND (o.deadline IS NULL OR o.deadline >= CURRENT_DATE)
+            )
+        )
         AND (
             :search IS NULL OR :search = ''
             OR LOWER(o.title) LIKE LOWER(CONCAT('%', :search, '%'))
