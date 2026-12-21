@@ -201,4 +201,81 @@ class OpportunityEligibilityFilterIntegrationTest {
         );
     }
 
+
+    private UUID createApprovedSearchOpportunity(
+            String title,
+            String description,
+            String organizationName
+    ) {
+        Organization organization = organizationRepository.save(
+                new Organization(
+                        organizationName,
+                        "https://example.com",
+                        "Search integration test"
+                )
+        );
+
+        Opportunity opportunity = new Opportunity(
+                title,
+                description,
+                "Technology",
+                OpportunityType.INTERNSHIP,
+                WorkMode.REMOTE,
+                organization.getName(),
+                "https://example.com/apply",
+                LocalDate.of(2027, 6, 15)
+        );
+
+        opportunity.setOrganization(organization);
+        Opportunity saved = repository.save(opportunity);
+        service.approve(saved.getId());
+        return saved.getId();
+    }
+
+
+    @Test
+    void publicSearchMatchesTitleDescriptionAndOrganizationName() {
+        UUID titleMatch = createApprovedSearchOpportunity(
+                "Quantum Systems Internship",
+                "General engineering work.",
+                "Example Organization"
+        );
+
+        UUID descriptionMatch = createApprovedSearchOpportunity(
+                "Software Internship",
+                "Build accessible data dashboards.",
+                "Example Organization"
+        );
+
+        UUID organizationMatch = createApprovedSearchOpportunity(
+                "Research Internship",
+                "General research work.",
+                "Northstar Robotics"
+        );
+
+        var titleResults = service.findAll(
+                0, 10, null, null, null,
+                "  QUANTUM SYSTEMS  ", "title", "asc"
+        );
+
+        var descriptionResults = service.findAll(
+                0, 10, null, null, null,
+                "ACCESSIBLE DATA", "title", "asc"
+        );
+
+        var organizationResults = service.findAll(
+                0, 10, null, null, null,
+                "northstar robotics", "title", "asc"
+        );
+
+        assertEquals(1, titleResults.totalElements());
+        assertEquals(titleMatch, titleResults.content().get(0).id());
+
+        assertEquals(1, descriptionResults.totalElements());
+        assertEquals(descriptionMatch, descriptionResults.content().get(0).id());
+
+        assertEquals(1, organizationResults.totalElements());
+        assertEquals(organizationMatch, organizationResults.content().get(0).id());
+    }
+
 }
