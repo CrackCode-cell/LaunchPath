@@ -4,6 +4,7 @@ import {
   fetchPendingOpportunities,
   rejectOpportunity,
 } from '../api/adminApi'
+import AdminModerationPanel from './AdminModerationPanel'
 import './AdminDashboard.css'
 
 function formatLabel(value) {
@@ -229,6 +230,11 @@ function AdminDashboard({ onBack }) {
             </form>
           </section>
         ) : (
+          <AdminModerationPanel
+            credentials={credentials}
+            refreshKey={refreshKey}
+          />
+
           <section className="admin-review-section">
             <div className="admin-summary">
               <div>
