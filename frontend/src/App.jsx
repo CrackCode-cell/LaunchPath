@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 import AdminDashboard from './components/AdminDashboard'
 import AuthControls from './components/AuthControls'
 import StudentIdentity from './components/StudentIdentity'
 import StudentProfilePanel from './components/StudentProfilePanel'
 import StudentDashboard from './components/StudentDashboard'
+import SaveOpportunityButton from './components/SaveOpportunityButton'
 
 import {
   fetchOpportunities,
@@ -110,6 +111,8 @@ function App() {
   const [error, setError] = useState('')
 
   const [selectedOpportunity, setSelectedOpportunity] = useState(null)
+  const [savedOpportunities, setSavedOpportunities] = useState([])
+
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
 
@@ -218,6 +221,23 @@ function App() {
     }
   }
 
+  const handleSavedOpportunitiesChange = useCallback((updatedList) => {
+    setSavedOpportunities(updatedList)
+  }, [])
+
+  const handleSavedOpportunityChange = useCallback((opportunity, isSaved) => {
+    setSavedOpportunities((current) => {
+      if (isSaved) {
+        if (current.some((item) => item.id === opportunity.id)) {
+          return current
+        }
+        return [opportunity, ...current]
+      }
+
+      return current.filter((item) => item.id !== opportunity.id)
+    })
+  }, [])
+
   function handleDashboardExplore(type) {
     setSelectedType(type)
     setCurrentPage(0)
@@ -311,8 +331,12 @@ function App() {
         </section>
 
         {clerkEnabled && (
-        <StudentDashboard onExplore={handleDashboardExplore} />
-      )}
+          <StudentDashboard
+            onExplore={handleDashboardExplore}
+            savedOpportunities={savedOpportunities}
+            onSavedOpportunitiesChange={handleSavedOpportunitiesChange}
+          />
+        )}
 
       <section className="opportunities-section" id="opportunities">
           <div className="section-heading">
@@ -453,6 +477,15 @@ function App() {
             ) : opportunities.length > 0 ? (
               opportunities.map((opportunity) => (
                 <article className="opportunity-card" key={opportunity.id}>
+                  {clerkEnabled && (
+                    <SaveOpportunityButton
+                      opportunity={opportunity}
+                      isSaved={savedOpportunities.some(
+                        (saved) => saved.id === opportunity.id
+                      )}
+                      onSavedChange={handleSavedOpportunityChange}
+                    />
+                  )}
                   <div className="card-top">
                     <span className="type-label">
                       {formatLabel(opportunity.opportunityType)}

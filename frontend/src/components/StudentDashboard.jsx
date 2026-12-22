@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@clerk/react'
-
 import { fetchCurrentStudent } from '../api/studentApi'
+import { fetchSavedOpportunities } from '../api/savedOpportunityApi'
 import {
   dashboardCategories,
   getProfileCompletion,
   getStudentGreeting,
 } from '../api/studentDashboard'
 
-function StudentDashboard({ onExplore }) {
+function StudentDashboard({
+  onExplore,
+  savedOpportunities,
+  onSavedOpportunitiesChange,
+}) {
   const { isLoaded, isSignedIn, getToken } = useAuth()
-
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -20,14 +23,28 @@ function StudentDashboard({ onExplore }) {
 
     let ignore = false
 
-    async function loadStudent() {
+    async function loadStudentDashboard() {
+      setLoading(true)
+
       try {
         const token = await getToken()
-        const student = await fetchCurrentStudent(token)
 
-        if (!ignore) {
-          setProfile(student)
+        const [profileResult, savedResult] = await Promise.allSettled([
+          fetchCurrentStudent(token),
+          fetchSavedOpportunities(token),
+        ])
+
+        if (ignore) return
+
+        if (profileResult.status === 'fulfilled') {
+          setProfile(profileResult.value)
           setError('')
+        } else {
+          setError(profileResult.reason.message)
+        }
+
+        if (savedResult.status === 'fulfilled') {
+          onSavedOpportunitiesChange(savedResult.value || [])
         }
       } catch (err) {
         if (!ignore) setError(err.message)
@@ -36,12 +53,17 @@ function StudentDashboard({ onExplore }) {
       }
     }
 
-    loadStudent()
+    loadStudentDashboard()
 
     return () => {
       ignore = true
     }
-  }, [isLoaded, isSignedIn, getToken])
+  }, [
+    isLoaded,
+    isSignedIn,
+    getToken,
+    onSavedOpportunitiesChange,
+  ])
 
   if (!isLoaded || !isSignedIn) return null
 
@@ -51,13 +73,9 @@ function StudentDashboard({ onExplore }) {
     <section className="student-dashboard" aria-labelledby="dashboard-title">
       <div className="dashboard-welcome">
         <span className="eyebrow">YOUR STUDENT DASHBOARD</span>
-
         <h2 id="dashboard-title">
-          {loading
-            ? 'Welcome to LaunchPath!'
-            : getStudentGreeting(profile)}
+          {loading ? 'Welcome to LaunchPath!' : getStudentGreeting(profile)}
         </h2>
-
         <p>
           Discover opportunities, explore new experiences, and take your
           next step forward.
@@ -70,7 +88,6 @@ function StudentDashboard({ onExplore }) {
             <span className="dashboard-card-label">YOUR PROFILE</span>
             <h3>Profile completion</h3>
           </div>
-
           <strong>{completion.percentage}%</strong>
         </div>
 
@@ -122,6 +139,40 @@ function StudentDashboard({ onExplore }) {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="dashboard-saved-section">
+        <span className="dashboard-card-label">YOUR COLLECTION</span>
+        <h3>Saved Opportunities</h3>
+        <p className="dashboard-saved-description">
+          Keep track of opportunities you want to explore later.
+        </p>
+
+        {savedOpportunities.length === 0 ? (
+          <p className="dashboard-saved-empty">
+            You haven't saved any opportunities yet. Select Save Opportunity
+            on an opportunity card to add one here.
+          </p>
+        ) : (
+          <ul className="dashboard-saved-list">
+            {savedOpportunities.map((opportunity) => (
+              <li key={opportunity.id}>
+                <div>
+                  <strong>{opportunity.title}</strong>
+                  <span>
+                    {opportunity.organizationName || 'Organization not listed'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onExplore(opportunity.opportunityType || 'ALL')}
+                >
+                  Explore
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )
