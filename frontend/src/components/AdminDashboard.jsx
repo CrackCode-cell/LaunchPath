@@ -230,12 +230,13 @@ function AdminDashboard({ onBack }) {
             </form>
           </section>
         ) : (
-          <AdminModerationPanel
-            credentials={credentials}
-            refreshKey={refreshKey}
-          />
+          <>
+            <AdminModerationPanel
+              credentials={credentials}
+              refreshKey={refreshKey}
+            />
 
-          <section className="admin-review-section">
+            <section className="admin-review-section">
             <div className="admin-summary">
               <div>
                 <h2>Pending submissions</h2>
@@ -366,6 +367,7 @@ function AdminDashboard({ onBack }) {
               </div>
             )}
           </section>
+          </>
         )}
 
         {error && <p className="admin-message admin-error" role="alert">{error}</p>}

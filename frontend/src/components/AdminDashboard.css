@@ -535,3 +535,91 @@
   }
 }
 
+
+/* Moderation history CSV export */
+
+.admin-export-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.admin-export-toolbar button {
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 8px;
+  background: #172554;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-export-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-history-filters .admin-clear-filters {
+  border: 1px solid #cbd5e1;
+  background: white;
+  color: #334155;
+}
+
+@media (max-width: 600px) {
+  .admin-export-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-export-toolbar button {
+    width: 100%;
+  }
+}
+
+/* Moderation history CSV export */
+
+.admin-export-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.admin-export-toolbar button {
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 8px;
+  background: #172554;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-export-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-history-filters .admin-clear-filters {
+  border: 1px solid #cbd5e1;
+  background: white;
+  color: #334155;
+}
+
+@media (max-width: 600px) {
+  .admin-export-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-export-toolbar button {
+    width: 100%;
+  }
+}

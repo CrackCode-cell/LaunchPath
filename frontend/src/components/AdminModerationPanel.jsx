@@ -4,11 +4,63 @@ import {
   fetchModerationHistory,
 } from "../api/adminApi"
 
+function escapeCsv(value) {
+  const text = String(value ?? "")
+  return `"${text.replaceAll('"', '""')}"`
+}
+
+function exportModerationHistory(history) {
+  if (!history.length) return
+
+  const headers = [
+    "Opportunity ID",
+    "Opportunity Title",
+    "Previous Status",
+    "New Status",
+    "Reviewed By",
+    "Reviewed At",
+  ]
+
+  const rows = history.map((item) => [
+    item.opportunityId,
+    item.opportunityTitle,
+    item.previousStatus,
+    item.newStatus,
+    item.reviewedBy,
+    item.reviewedAt,
+  ])
+
+  const csv = [
+    headers.map(escapeCsv).join(","),
+    ...rows.map((row) => row.map(escapeCsv).join(",")),
+  ].join("\r\n")
+
+  const blob = new Blob(
+    ["\uFEFF", csv],
+    { type: "text/csv;charset=utf-8;" },
+  )
+
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement("a")
+
+  link.href = url
+  link.download = `launchpath-moderation-history-${new Date()
+    .toISOString()
+    .slice(0, 10)}.csv`
+
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+
+  URL.revokeObjectURL(url)
+}
+
 function AdminModerationPanel({ credentials, refreshKey }) {
   const [summary, setSummary] = useState(null)
   const [history, setHistory] = useState([])
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
+  const [totalElements, setTotalElements] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
@@ -28,7 +80,10 @@ function AdminModerationPanel({ credentials, refreshKey }) {
 
       try {
         const [summaryData, historyData] = await Promise.all([
-          fetchAdminSummary(credentials.username, credentials.password),
+          fetchAdminSummary(
+            credentials.username,
+            credentials.password,
+          ),
           fetchModerationHistory(
             credentials.username,
             credentials.password,
@@ -43,6 +98,7 @@ function AdminModerationPanel({ credentials, refreshKey }) {
           setSummary(summaryData)
           setHistory(historyData.content)
           setTotalPages(historyData.totalPages)
+          setTotalElements(historyData.totalElements)
         }
       } catch (err) {
         if (!ignore) setError(err.message)
@@ -62,6 +118,14 @@ function AdminModerationPanel({ credentials, refreshKey }) {
     setPage(0)
     setReviewer(reviewerInput.trim())
     setDecision(decisionInput)
+  }
+
+  function clearFilters() {
+    setReviewerInput("")
+    setDecisionInput("")
+    setReviewer("")
+    setDecision("")
+    setPage(0)
   }
 
   return (
@@ -87,8 +151,11 @@ function AdminModerationPanel({ credentials, refreshKey }) {
         <div className="admin-history-heading">
           <div>
             <h2>Moderation history</h2>
-            <p>Recent decisions across all opportunities.</p>
+            <p>
+              Review administrative decisions across LaunchPath opportunities.
+            </p>
           </div>
+
           <span>{loading ? "Updating..." : "Newest first"}</span>
         </div>
 
@@ -114,8 +181,35 @@ function AdminModerationPanel({ credentials, refreshKey }) {
             </select>
           </label>
 
-          <button type="button" onClick={applyFilters} disabled={loading}>
+          <button
+            type="button"
+            onClick={applyFilters}
+            disabled={loading}
+          >
             Apply filters
+          </button>
+
+          <button
+            type="button"
+            className="admin-clear-filters"
+            onClick={clearFilters}
+            disabled={loading}
+          >
+            Clear filters
+          </button>
+        </div>
+
+        <div className="admin-export-toolbar">
+          <span>
+            {totalElements} matching moderation record(s)
+          </span>
+
+          <button
+            type="button"
+            onClick={() => exportModerationHistory(history)}
+            disabled={loading || history.length === 0}
+          >
+            Export current page CSV
           </button>
         </div>
 
@@ -126,7 +220,9 @@ function AdminModerationPanel({ credentials, refreshKey }) {
         )}
 
         {loading ? (
-          <p className="admin-history-empty">Loading moderation history...</p>
+          <p className="admin-history-empty">
+            Loading moderation history...
+          </p>
         ) : history.length > 0 ? (
           <div className="admin-history-table-wrap">
             <table className="admin-history-table">
@@ -134,6 +230,7 @@ function AdminModerationPanel({ credentials, refreshKey }) {
                 <tr>
                   <th>Opportunity</th>
                   <th>Decision</th>
+                  <th>Previous status</th>
                   <th>Reviewer</th>
                   <th>Reviewed</th>
                 </tr>
@@ -142,7 +239,10 @@ function AdminModerationPanel({ credentials, refreshKey }) {
               <tbody>
                 {history.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.opportunityTitle || "Untitled opportunity"}</td>
+                    <td>
+                      {item.opportunityTitle || "Untitled opportunity"}
+                    </td>
+
                     <td>
                       <span
                         className={`admin-decision admin-decision-${item.newStatus?.toLowerCase()}`}
@@ -150,7 +250,11 @@ function AdminModerationPanel({ credentials, refreshKey }) {
                         {item.newStatus || "Unknown"}
                       </span>
                     </td>
+
+                    <td>{item.previousStatus || "Unknown"}</td>
+
                     <td>{item.reviewedBy || "System"}</td>
+
                     <td>
                       {item.reviewedAt
                         ? new Date(item.reviewedAt).toLocaleString()
