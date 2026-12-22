@@ -4,6 +4,7 @@ import AdminDashboard from './components/AdminDashboard'
 import AuthControls from './components/AuthControls'
 import StudentIdentity from './components/StudentIdentity'
 import StudentProfilePanel from './components/StudentProfilePanel'
+import StudentDashboard from './components/StudentDashboard'
 
 import {
   fetchOpportunities,
@@ -217,6 +218,16 @@ function App() {
     }
   }
 
+  function handleDashboardExplore(type) {
+    setSelectedType(type)
+    setCurrentPage(0)
+
+    document.getElementById('opportunities')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }
+
   function closeDetails() {
     setSelectedOpportunity(null)
     setDetailError('')
@@ -299,7 +310,11 @@ function App() {
           </form>
         </section>
 
-        <section className="opportunities-section" id="opportunities">
+        {clerkEnabled && (
+        <StudentDashboard onExplore={handleDashboardExplore} />
+      )}
+
+      <section className="opportunities-section" id="opportunities">
           <div className="section-heading">
             <div>
               <span className="eyebrow">EXPLORE YOUR OPTIONS</span>

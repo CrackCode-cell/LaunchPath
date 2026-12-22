@@ -827,3 +827,139 @@ footer p {
     padding: 12px;
   }
 }
+
+/* Student dashboard */
+.student-dashboard {
+  width: min(1180px, calc(100% - 48px));
+  margin: 34px auto 20px;
+  padding: 30px;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 24px;
+  border: 1px solid #dbe5f1;
+  border-radius: 16px;
+  background: #f8fbff;
+}
+
+.dashboard-welcome {
+  grid-column: 1 / -1;
+}
+
+.dashboard-welcome h2 {
+  margin: 10px 0;
+  color: #0f172a;
+  font-size: 30px;
+}
+
+.dashboard-welcome p,
+.dashboard-explore > div > p {
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.dashboard-profile-card,
+.dashboard-explore {
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+}
+
+.dashboard-profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboard-card-label {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.dashboard-profile-heading h3,
+.dashboard-explore h3 {
+  margin: 8px 0;
+  color: #0f172a;
+  font-size: 19px;
+}
+
+.dashboard-profile-heading strong {
+  color: #1d4ed8;
+  font-size: 24px;
+}
+
+.dashboard-progress-track {
+  height: 9px;
+  margin: 20px 0 12px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e2e8f0;
+}
+
+.dashboard-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #2563eb;
+  transition: width 200ms ease;
+}
+
+.dashboard-profile-card > p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.dashboard-error {
+  color: #b91c1c !important;
+}
+
+.dashboard-category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.dashboard-category-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e40af;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-category-button:hover {
+  background: #dbeafe;
+}
+
+@media (max-width: 720px) {
+  .student-dashboard {
+    grid-template-columns: 1fr;
+    width: calc(100% - 28px);
+    padding: 20px;
+  }
+
+  .dashboard-welcome {
+    grid-column: auto;
+  }
+
+  .dashboard-welcome h2 {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-category-grid {
+    grid-template-columns: 1fr;
+  }
+}
