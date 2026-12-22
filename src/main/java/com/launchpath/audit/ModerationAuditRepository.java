@@ -33,4 +33,23 @@ public interface ModerationAuditRepository
             ReviewStatus newStatus,
             Pageable pageable
     );
+
+    Page<ModerationAudit> findAllByOrderByReviewedAtDesc(Pageable pageable);
+
+    Page<ModerationAudit> findByReviewedByIgnoreCaseOrderByReviewedAtDesc(
+            String reviewedBy,
+            Pageable pageable
+    );
+
+    Page<ModerationAudit> findByNewStatusOrderByReviewedAtDesc(
+            ReviewStatus newStatus,
+            Pageable pageable
+    );
+
+    Page<ModerationAudit> findByReviewedByIgnoreCaseAndNewStatusOrderByReviewedAtDesc(
+            String reviewedBy,
+            ReviewStatus newStatus,
+            Pageable pageable
+    );
+
 }

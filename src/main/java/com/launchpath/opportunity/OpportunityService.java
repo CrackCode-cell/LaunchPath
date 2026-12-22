@@ -374,6 +374,7 @@ public class OpportunityService {
                 page,
                 size,
                 Sort.by(Sort.Direction.DESC, "reviewedAt")
+                        .and(Sort.by(Sort.Direction.DESC, "id"))
         );
 
         String normalizedReviewer =
@@ -401,6 +402,51 @@ public class OpportunityService {
         } else {
             audits = auditRepository
                     .findByOpportunityIdOrderByReviewedAtDesc(id, pageable);
+        }
+
+        return PageResponse.from(
+                audits.map(ModerationAuditResponse::from)
+        );
+    }
+
+
+    @Transactional(readOnly = true)
+    public PageResponse<ModerationAuditResponse> findAllModerationHistory(
+            int page,
+            int size,
+            String reviewedBy,
+            ReviewStatus decision
+    ) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "reviewedAt")
+                        .and(Sort.by(Sort.Direction.DESC, "id"))
+        );
+
+        String normalizedReviewer =
+                reviewedBy == null || reviewedBy.isBlank()
+                        ? null
+                        : reviewedBy.trim();
+
+        Page<ModerationAudit> audits;
+
+        if (normalizedReviewer != null && decision != null) {
+            audits = auditRepository
+                    .findByReviewedByIgnoreCaseAndNewStatusOrderByReviewedAtDesc(
+                            normalizedReviewer, decision, pageable
+                    );
+        } else if (normalizedReviewer != null) {
+            audits = auditRepository
+                    .findByReviewedByIgnoreCaseOrderByReviewedAtDesc(
+                            normalizedReviewer, pageable
+                    );
+        } else if (decision != null) {
+            audits = auditRepository
+                    .findByNewStatusOrderByReviewedAtDesc(decision, pageable);
+        } else {
+            audits = auditRepository
+                    .findAllByOrderByReviewedAtDesc(pageable);
         }
 
         return PageResponse.from(

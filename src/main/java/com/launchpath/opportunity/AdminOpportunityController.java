@@ -47,6 +47,18 @@ public class AdminOpportunityController {
         return service.reject(id);
     }
 
+    @GetMapping("/history")
+    public PageResponse<com.launchpath.audit.ModerationAuditResponse> findAllHistory(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+            @RequestParam(required = false) String reviewedBy,
+            @RequestParam(required = false) ReviewStatus decision) {
+
+        return service.findAllModerationHistory(
+                page, size, reviewedBy, decision
+        );
+    }
+
     @GetMapping("/{id}/history")
     public PageResponse<com.launchpath.audit.ModerationAuditResponse> findHistory(
             @PathVariable UUID id,

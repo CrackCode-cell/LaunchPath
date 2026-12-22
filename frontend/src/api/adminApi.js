@@ -69,3 +69,37 @@ export function approveOpportunity(id, username, password) {
 export function rejectOpportunity(id, username, password) {
   return updateReviewStatus(id, username, password, 'reject')
 }
+
+
+export async function fetchAdminSummary(username, password) {
+  const headers = createAuthHeaders(username, password)
+
+  const response = await fetch(
+    `${API_ROOT}/admin/opportunities/summary`,
+    { headers },
+  )
+
+  return handleResponse(response, 'Loading moderation summary')
+}
+
+export async function fetchModerationHistory(
+  username,
+  password,
+  page = 0,
+  size = 10,
+  reviewedBy = '',
+  decision = '',
+) {
+  const headers = createAuthHeaders(username, password)
+  const params = new URLSearchParams({ page, size })
+
+  if (reviewedBy.trim()) params.set('reviewedBy', reviewedBy.trim())
+  if (decision) params.set('decision', decision)
+
+  const response = await fetch(
+    `${API_ROOT}/admin/opportunities/history?${params.toString()}`,
+    { headers },
+  )
+
+  return handleResponse(response, 'Loading moderation history')
+}
