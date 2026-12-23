@@ -1,0 +1,30 @@
+.admin-moderation-dashboard {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.admin-moderation-dashboard > header {
+  margin-bottom: 2rem;
+}
+
+.admin-moderation-dashboard > section {
+  margin-top: 2rem;
+}
+
+.admin-moderation-dashboard h1 {
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.admin-moderation-dashboard h2 {
+  font-size: 1.3rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 640px) {
+  .admin-moderation-dashboard {
+    padding: 1rem;
+  }
+}
