@@ -18,6 +18,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -283,6 +284,39 @@ public class OpportunityService {
         return repository.findByOrganization_IdAndReviewStatus(
             organizationId, ReviewStatus.APPROVED
         ).stream().map(OpportunityResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OpportunityResponse> findOwnedOpportunities(UUID organizationId) {
+        return repository.findByOrganization_Id(organizationId)
+                .stream()
+                .map(OpportunityResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public OpportunityResponse createForOrganization(
+            UUID organizationId,
+            String clerkUserId,
+            CreateOpportunityRequest request) {
+
+        if (!organizationId.equals(request.organizationId())) {
+            throw new IllegalArgumentException(
+                    "The organization ID in the URL must match the request body."
+            );
+        }
+
+        Organization organization = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new OrganizationNotFoundException(organizationId));
+
+        if (organization.getOwnerClerkUserId() == null
+                || !organization.getOwnerClerkUserId().equals(clerkUserId)) {
+            throw new AccessDeniedException(
+                    "You do not have permission to submit opportunities for this organization."
+            );
+        }
+
+        return create(request);
     }
 
     @Transactional
