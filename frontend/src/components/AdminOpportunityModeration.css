@@ -1,0 +1,180 @@
+.admin-opportunities {
+  width: 100%;
+  color: var(--text-primary, #f5f7fb);
+}
+
+.admin-opportunities-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.admin-opportunities-header h2 {
+  margin: 4px 0 8px;
+}
+
+.admin-opportunities-header p,
+.admin-opportunity-muted {
+  color: var(--text-secondary, #9ca8ba);
+}
+
+.admin-opportunities-eyebrow {
+  color: #60a5fa !important;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.admin-opportunities-header button,
+.admin-opportunity-actions button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-opportunities-header button {
+  background: #334155;
+}
+
+.admin-opportunity-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border-color, #273449);
+  border-radius: 10px;
+}
+
+.admin-opportunity-count strong {
+  font-size: 1.8rem;
+}
+
+.admin-opportunity-count span {
+  color: var(--text-secondary, #9ca8ba);
+}
+
+.admin-opportunity-list {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-opportunity-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--border-color, #273449);
+  border-radius: 12px;
+  background: var(--card-background, #111c2d);
+}
+
+.admin-opportunity-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-opportunity-title h3 {
+  margin: 0;
+}
+
+.admin-opportunity-title span {
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #493b1b;
+  color: #fde68a;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.admin-opportunity-details p {
+  color: var(--text-secondary, #9ca8ba);
+  line-height: 1.5;
+}
+
+.admin-opportunity-details dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.admin-opportunity-details dl div {
+  min-width: 100px;
+}
+
+.admin-opportunity-details dt {
+  color: var(--text-secondary, #9ca8ba);
+  font-size: 0.75rem;
+}
+
+.admin-opportunity-details dd {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+.admin-opportunity-details a {
+  color: #60a5fa;
+}
+
+.admin-opportunity-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 9px;
+}
+
+.admin-opportunity-actions .approve {
+  background: #15803d;
+}
+
+.admin-opportunity-actions .reject {
+  background: #b91c1c;
+}
+
+.admin-opportunity-actions button:disabled,
+.admin-opportunities-header button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.admin-opportunity-empty {
+  padding: 35px 20px;
+  border: 1px solid var(--border-color, #273449);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.admin-opportunity-empty p {
+  color: var(--text-secondary, #9ca8ba);
+}
+
+.admin-opportunity-alert {
+  margin-bottom: 15px;
+  padding: 12px 15px;
+  border-radius: 8px;
+}
+
+.admin-opportunity-alert.error {
+  background: #48252b;
+  color: #fecaca;
+}
+
+.admin-opportunity-alert.success {
+  background: #173c32;
+  color: #bbf7d0;
+}
+
+@media (max-width: 650px) {
+  .admin-opportunities-header,
+  .admin-opportunity-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
