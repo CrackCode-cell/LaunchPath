@@ -28,11 +28,34 @@ export async function submitOrganizationOpportunity(
   return response.data;
 }
 
+
+export async function getPendingOrganizations() {
+  const response = await api.get("/api/v1/admin/organizations/pending");
+  return response.data;
+}
+
+export async function approveOrganization(id) {
+  const response = await api.patch(
+    `/api/v1/admin/organizations/${id}/approve`
+  );
+  return response.data;
+}
+
+export async function rejectOrganization(id) {
+  const response = await api.patch(
+    `/api/v1/admin/organizations/${id}/reject`
+  );
+  return response.data;
+}
+
 const organizationApi = {
   registerOrganization,
   getMyOrganization,
   getMyOpportunities,
   submitOrganizationOpportunity,
+  getPendingOrganizations,
+  approveOrganization,
+  rejectOrganization,
 };
 
 export default organizationApi;
