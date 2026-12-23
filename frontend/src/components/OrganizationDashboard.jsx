@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/react";
 import {
   registerOrganization,
   getMyOrganization,
@@ -33,6 +34,7 @@ function extractItems(result) {
 }
 
 export default function OrganizationDashboard() {
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   const [organization, setOrganization] = useState(null);
   const [opportunities, setOpportunities] = useState([]);
   const [organizationForm, setOrganizationForm] =
@@ -44,72 +46,88 @@ export default function OrganizationDashboard() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const loadDashboard = useCallback(async () => {
+  async function loadDashboard() {
+    if (!isLoaded || !isSignedIn) {
+      setLoading(false);
+      setError("Sign in to access your organization dashboard.");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
     try {
-      const result = await getMyOrganization();
+      const token = await getToken();
+      const result = await getMyOrganization(token);
       setOrganization(result);
 
       if (result?.id) {
-        const submissions = await getMyOpportunities();
+        const submissions = await getMyOpportunities(token);
         setOpportunities(extractItems(submissions));
+      } else {
+        setOpportunities([]);
       }
     } catch (err) {
-      if (err.response?.status === 404) {
+      if (err.status === 404) {
         setOrganization(null);
+        setOpportunities([]);
       } else {
-        setError(
-          err.response?.data?.message ||
-            "Unable to load your organization dashboard."
-        );
+        setError(err.message || "Unable to load your organization dashboard.");
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }
 
   useEffect(() => {
-    let active = true;
+    let cancelled = false;
 
-    async function initializeDashboard() {
-      setLoading(true);
-      setError("");
+    async function loadInitialDashboard() {
+      if (!isLoaded) return;
+
+      if (!isSignedIn) {
+        if (!cancelled) {
+          setLoading(false);
+          setError("Sign in to access your organization dashboard.");
+        }
+        return;
+      }
 
       try {
-        const result = await getMyOrganization();
-        if (!active) return;
+        const token = await getToken();
+        const result = await getMyOrganization(token);
 
+        if (cancelled) return;
         setOrganization(result);
 
         if (result?.id) {
-          const submissions = await getMyOpportunities();
-          if (!active) return;
+          const submissions = await getMyOpportunities(token);
+          if (cancelled) return;
           setOpportunities(extractItems(submissions));
-        }
-      } catch (err) {
-        if (!active) return;
-
-        if (err.response?.status === 404) {
-          setOrganization(null);
         } else {
-          setError(
-            err.response?.data?.message ||
-              "Unable to load your organization dashboard."
-          );
+          setOpportunities([]);
+        }
+        setError("");
+      } catch (err) {
+        if (cancelled) return;
+
+        if (err.status === 404) {
+          setOrganization(null);
+          setOpportunities([]);
+        } else {
+          setError(err.message || "Unable to load your organization dashboard.");
         }
       } finally {
-        if (active) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
-    initializeDashboard();
+    loadInitialDashboard();
 
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, []);
+  }, [isLoaded, isSignedIn, getToken]);
 
   function updateOrganization(event) {
     const { name, value } = event.target;
@@ -134,14 +152,14 @@ export default function OrganizationDashboard() {
     setNotice("");
 
     try {
-      await registerOrganization(organizationForm);
+      const token = await getToken();
+      await registerOrganization(token, organizationForm);
       setOrganizationForm(emptyOrganization);
       setNotice("Organization registered successfully.");
       await loadDashboard();
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to register this organization."
+        err.message || "Unable to register this organization."
       );
     } finally {
       setSubmitting(false);
@@ -158,7 +176,8 @@ export default function OrganizationDashboard() {
     setNotice("");
 
     try {
-      await submitOrganizationOpportunity(organization.id, {
+      const token = await getToken();
+      await submitOrganizationOpportunity(token, organization.id, {
         ...opportunityForm,
         organizationId: organization.id,
         eligibleClassYears: [],
@@ -175,15 +194,14 @@ export default function OrganizationDashboard() {
       await loadDashboard();
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to submit this opportunity."
+        err.message || "Unable to submit this opportunity."
       );
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (loading) {
+  if (!isLoaded || loading) {
     return (
       <main className="organization-dashboard">
         <p className="organization-muted">Loading organization dashboard...</p>

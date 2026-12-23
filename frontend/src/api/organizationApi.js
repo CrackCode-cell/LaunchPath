@@ -2,32 +2,39 @@ import api from "./apiClient";
 
 const BASE_URL = "/api/v1/organizations";
 
-export async function registerOrganization(data) {
-  const response = await api.post(`${BASE_URL}/register`, data);
+export async function registerOrganization(token, data) {
+  const response = await api.post(`${BASE_URL}/register`, data, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   return response.data;
 }
 
-export async function getMyOrganization() {
-  const response = await api.get(`${BASE_URL}/me`);
+export async function getMyOrganization(token) {
+  const response = await api.get(`${BASE_URL}/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   return response.data;
 }
 
-export async function getMyOpportunities() {
-  const response = await api.get(`${BASE_URL}/me/opportunities`);
+export async function getMyOpportunities(token) {
+  const response = await api.get(`${BASE_URL}/me/opportunities`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   return response.data;
 }
 
 export async function submitOrganizationOpportunity(
+  token,
   organizationId,
   opportunity
 ) {
   const response = await api.post(
     `${BASE_URL}/${organizationId}/opportunities`,
-    opportunity
+    opportunity,
+    { headers: { Authorization: `Bearer ${token}` } }
   );
   return response.data;
 }
-
 
 export async function getPendingOrganizations() {
   const response = await api.get("/api/v1/admin/organizations/pending");

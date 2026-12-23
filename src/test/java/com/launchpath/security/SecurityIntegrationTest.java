@@ -20,6 +20,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -71,6 +74,51 @@ class SecurityIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+
+    @Test
+    void anonymousVisitorsCannotRegisterAnOwnedOrganization() throws Exception {
+        mockMvc.perform(post("/api/v1/organizations/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "Private Organization",
+                                    "website": "https://example.com",
+                                    "description": "Private test organization"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anonymousVisitorsCannotAccessTheirPrivateOrganizationDashboard()
+            throws Exception {
+        mockMvc.perform(get("/api/v1/organizations/me"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/v1/organizations/me/opportunities"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void authenticatedStudentCanRegisterAnOwnedOrganization() throws Exception {
+        mockMvc.perform(post("/api/v1/organizations/register")
+                        .with(jwt()
+                                .jwt(token -> token.subject("clerk-test-owner"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "Clerk-Owned Test Organization",
+                                    "website": "https://example.com",
+                                    "description": "Registered by an authenticated student"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name")
+                        .value("Clerk-Owned Test Organization"));
+    }
+
     @Test
     void anonymousVisitorsCannotAccessAdminQueue() throws Exception {
         mockMvc.perform(get("/api/v1/admin/opportunities/pending"))
@@ -82,6 +130,27 @@ class SecurityIntegrationTest {
     void nonAdminUsersCannotAccessAdminQueue() throws Exception {
         mockMvc.perform(get("/api/v1/admin/opportunities/pending"))
                 .andExpect(status().isForbidden());
+    }
+
+
+    @Test
+    void validAdminBasicCredentialsCanAccessAdminQueue() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/opportunities/pending")
+                        .with(httpBasic(
+                                "launchpath-admin",
+                                "local-dev-password-change-me"
+                        )))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void invalidAdminBasicCredentialsAreRejected() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/opportunities/pending")
+                        .with(httpBasic(
+                                "launchpath-admin",
+                                "incorrect-password"
+                        )))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
