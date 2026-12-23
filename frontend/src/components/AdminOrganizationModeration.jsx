@@ -1,85 +1,95 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from 'react'
 import {
-  getPendingOrganizations,
   approveOrganization,
+  fetchPendingOrganizations,
   rejectOrganization,
-} from "../api/organizationApi";
-import "./AdminOrganizationModeration.css";
+} from '../api/adminApi'
+import './AdminOrganizationModeration.css'
 
-export default function AdminOrganizationModeration() {
-  const [organizations, setOrganizations] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState(null);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const refresh = useCallback(() => {
-    setLoading(true);
-    setError("");
-
-    getPendingOrganizations()
-      .then((data) => {
-        setOrganizations(Array.isArray(data) ? data : []);
-      })
-      .catch((err) => {
-        setError(
-          err.response?.data?.message ||
-          "Unable to load pending organizations."
-        );
-      })
-      .finally(() => setLoading(false));
-  }, []);
+export default function AdminOrganizationModeration({ credentials }) {
+  const [organizations, setOrganizations] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
-    let active = true;
+    let active = true
 
-    getPendingOrganizations()
-      .then((data) => {
+    async function loadOrganizations() {
+      try {
+        const data = await fetchPendingOrganizations(
+          credentials.username,
+          credentials.password,
+        )
+
         if (active) {
-          setOrganizations(Array.isArray(data) ? data : []);
+          setOrganizations(Array.isArray(data) ? data : [])
+          setError('')
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (active) {
-          setError(
-            err.response?.data?.message ||
-            "Unable to load pending organizations."
-          );
+          setError(err.message || 'Unable to load pending organizations.')
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadOrganizations()
 
     return () => {
-      active = false;
-    };
-  }, []);
+      active = false
+    }
+  }, [credentials, refreshKey])
 
-  async function moderate(id, action) {
-    setBusyId(id);
-    setError("");
-    setNotice("");
+  const refresh = useCallback(() => {
+    setLoading(true)
+    setRefreshKey((current) => current + 1)
+  }, [])
+
+  async function moderate(organization, action) {
+    if (!credentials || busyId !== null) return
+
+    const actionLabel = action === 'approve' ? 'approve' : 'reject'
+    const confirmed = window.confirm(
+      `Are you sure you want to ${actionLabel} "${organization.name}"?`,
+    )
+
+    if (!confirmed) return
+
+    setBusyId(organization.id)
+    setError('')
+    setNotice('')
 
     try {
-      if (action === "approve") {
-        await approveOrganization(id);
-        setNotice("Organization approved successfully.");
+      if (action === 'approve') {
+        await approveOrganization(
+          organization.id,
+          credentials.username,
+          credentials.password,
+        )
       } else {
-        await rejectOrganization(id);
-        setNotice("Organization rejected.");
+        await rejectOrganization(
+          organization.id,
+          credentials.username,
+          credentials.password,
+        )
       }
 
       setOrganizations((current) =>
-        current.filter((organization) => organization.id !== id)
-      );
+        current.filter((item) => item.id !== organization.id),
+      )
+      setNotice(
+        `"${organization.name}" was ${
+          action === 'approve' ? 'approved' : 'rejected'
+        }.`,
+      )
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "The moderation action could not be completed."
-      );
+      setError(err.message || 'The moderation action could not be completed.')
     } finally {
-      setBusyId(null);
+      setBusyId(null)
     }
   }
 
@@ -89,15 +99,25 @@ export default function AdminOrganizationModeration() {
         <div>
           <p className="admin-org-eyebrow">ADMINISTRATION</p>
           <h2>Organization verification</h2>
-          <p>Review organizations before allowing them to publish opportunities.</p>
+          <p>
+            Review organizations before allowing them to publish opportunities.
+          </p>
         </div>
         <button type="button" onClick={refresh} disabled={loading}>
-          Refresh queue
+          {loading ? 'Loading...' : 'Refresh queue'}
         </button>
       </header>
 
-      {error && <div className="admin-org-message error">{error}</div>}
-      {notice && <div className="admin-org-message success">{notice}</div>}
+      {error && (
+        <div className="admin-org-message error" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="admin-org-message success" role="status">
+          {notice}
+        </div>
+      )}
 
       <div className="admin-org-count">
         <strong>{organizations.length}</strong>
@@ -121,7 +141,7 @@ export default function AdminOrganizationModeration() {
                   <span className="admin-org-pending">PENDING</span>
                 </div>
 
-                <p>{organization.description || "No description provided."}</p>
+                <p>{organization.description || 'No description provided.'}</p>
 
                 {organization.website && (
                   <a
@@ -141,17 +161,17 @@ export default function AdminOrganizationModeration() {
                   type="button"
                   className="approve"
                   disabled={busyId !== null}
-                  onClick={() => moderate(organization.id, "approve")}
+                  onClick={() => moderate(organization, 'approve')}
                 >
-                  {busyId === organization.id ? "Processing..." : "Approve"}
+                  {busyId === organization.id ? 'Processing...' : 'Approve'}
                 </button>
                 <button
                   type="button"
                   className="reject"
                   disabled={busyId !== null}
-                  onClick={() => moderate(organization.id, "reject")}
+                  onClick={() => moderate(organization, 'reject')}
                 >
-                  Reject
+                  {busyId === organization.id ? 'Processing...' : 'Reject'}
                 </button>
               </div>
             </article>
@@ -159,5 +179,5 @@ export default function AdminOrganizationModeration() {
         </div>
       )}
     </section>
-  );
+  )
 }

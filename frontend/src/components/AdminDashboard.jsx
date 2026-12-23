@@ -5,6 +5,7 @@ import {
   rejectOpportunity,
 } from '../api/adminApi'
 import AdminModerationPanel from './AdminModerationPanel'
+import AdminOrganizationModeration from './AdminOrganizationModeration'
 import './AdminDashboard.css'
 
 function formatLabel(value) {
@@ -231,6 +232,8 @@ function AdminDashboard({ onBack }) {
           </section>
         ) : (
           <>
+            <AdminOrganizationModeration credentials={credentials} />
+
             <AdminModerationPanel
               credentials={credentials}
               refreshKey={refreshKey}

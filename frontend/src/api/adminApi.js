@@ -103,3 +103,31 @@ export async function fetchModerationHistory(
 
   return handleResponse(response, 'Loading moderation history')
 }
+
+export async function fetchPendingOrganizations(username, password) {
+  const headers = createAuthHeaders(username, password)
+  const response = await fetch(`${API_ROOT}/admin/organizations/pending`, {
+    headers,
+  })
+  return handleResponse(response, 'Loading pending organizations')
+}
+
+async function updateOrganizationStatus(id, username, password, action) {
+  const headers = createAuthHeaders(username, password)
+  const response = await fetch(
+    `${API_ROOT}/admin/organizations/${id}/${action}`,
+    {
+      method: 'PATCH',
+      headers,
+    },
+  )
+  return handleResponse(response, `Organization ${action}`)
+}
+
+export function approveOrganization(id, username, password) {
+  return updateOrganizationStatus(id, username, password, 'approve')
+}
+
+export function rejectOrganization(id, username, password) {
+  return updateOrganizationStatus(id, username, password, 'reject')
+}
