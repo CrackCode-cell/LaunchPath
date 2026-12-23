@@ -13,18 +13,27 @@ function StudentDashboard({
   savedOpportunities,
   onSavedOpportunitiesChange,
 }) {
-  const { isLoaded, isSignedIn, getToken } = useAuth()
+  const { isLoaded, isSignedIn, getToken, userId } = useAuth()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn) return
+    if (!isLoaded) return
+
+    if (!isSignedIn) {
+      onSavedOpportunitiesChange([])
+      return
+    }
 
     let ignore = false
 
     async function loadStudentDashboard() {
       setLoading(true)
+      setError('')
+
+      // Clear the previous account's collection before loading this account.
+      onSavedOpportunitiesChange([])
 
       try {
         const token = await getToken()
@@ -38,16 +47,21 @@ function StudentDashboard({
 
         if (profileResult.status === 'fulfilled') {
           setProfile(profileResult.value)
-          setError('')
         } else {
+          setProfile(null)
           setError(profileResult.reason.message)
         }
 
         if (savedResult.status === 'fulfilled') {
           onSavedOpportunitiesChange(savedResult.value || [])
+        } else {
+          onSavedOpportunitiesChange([])
         }
       } catch (err) {
-        if (!ignore) setError(err.message)
+        if (!ignore) {
+          setProfile(null)
+          setError(err.message)
+        }
       } finally {
         if (!ignore) setLoading(false)
       }
@@ -61,6 +75,7 @@ function StudentDashboard({
   }, [
     isLoaded,
     isSignedIn,
+    userId,
     getToken,
     onSavedOpportunitiesChange,
   ])

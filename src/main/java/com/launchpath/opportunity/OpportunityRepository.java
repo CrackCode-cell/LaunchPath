@@ -39,6 +39,8 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
 
     Optional<Opportunity> findByIdAndReviewStatus(UUID id, ReviewStatus reviewStatus);
 
+    List<Opportunity> findByOrganization_Id(UUID organizationId);
+
     List<Opportunity> findByOrganization_IdAndReviewStatus(
         UUID organizationId,
         ReviewStatus reviewStatus
