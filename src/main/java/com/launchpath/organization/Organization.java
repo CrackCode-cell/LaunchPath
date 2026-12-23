@@ -21,6 +21,16 @@ public class Organization {
     @Column(length = 2000)
     private String description;
 
+    @Column(name = "owner_clerk_user_id", unique = true, length = 255)
+    private String ownerClerkUserId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status", nullable = false, length = 20,
+            columnDefinition = "varchar(20) default 'PENDING'")
+    private OrganizationStatus verificationStatus = OrganizationStatus.PENDING;
+
+
+
     protected Organization() {
     }
 
@@ -44,6 +54,30 @@ public class Organization {
 
     public String getDescription() {
         return description;
+    }
+
+    public String getOwnerClerkUserId() {
+        return ownerClerkUserId;
+    }
+
+    public OrganizationStatus getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public void approve() {
+        this.verificationStatus = OrganizationStatus.APPROVED;
+    }
+
+    public void reject() {
+        this.verificationStatus = OrganizationStatus.REJECTED;
+    }
+
+
+    public void assignOwner(String clerkUserId) {
+        if (clerkUserId == null || clerkUserId.isBlank()) {
+            throw new IllegalArgumentException("A valid Clerk user ID is required.");
+        }
+        this.ownerClerkUserId = clerkUserId;
     }
 
 }
