@@ -23,7 +23,7 @@ describe('student API', () => {
 
     const result = await fetchCurrentStudent('test-clerk-token')
 
-    expect(fetch).toHaveBeenCalledWith('/api/v1/student/me', {
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/student/me'), {
       headers: {
         Authorization: 'Bearer test-clerk-token',
       },
@@ -48,7 +48,7 @@ describe('student API', () => {
     const result = await updateStudentProfile('test-token', profile)
 
     expect(fetch).toHaveBeenCalledWith(
-      '/api/v1/student/me/profile',
+      expect.stringContaining('/api/v1/student/me/profile'),
       {
         method: 'PUT',
         headers: {

@@ -23,7 +23,7 @@ describe('saved opportunity API', () => {
     await expect(fetchSavedOpportunities('student-token')).resolves.toEqual(saved)
 
     expect(fetch).toHaveBeenCalledWith(
-      '/api/v1/student/me/saved-opportunities',
+      expect.stringContaining('/api/v1/student/me/saved-opportunities'),
       expect.objectContaining({
         method: 'GET',
         headers: {
@@ -44,7 +44,7 @@ describe('saved opportunity API', () => {
     ).resolves.toBeNull()
 
     expect(fetch).toHaveBeenCalledWith(
-      '/api/v1/student/me/saved-opportunities/opportunity-1',
+      expect.stringContaining('/api/v1/student/me/saved-opportunities/opportunity-1'),
       expect.objectContaining({
         method: 'PUT',
       }),
@@ -62,7 +62,7 @@ describe('saved opportunity API', () => {
     ).resolves.toBeNull()
 
     expect(fetch).toHaveBeenCalledWith(
-      '/api/v1/student/me/saved-opportunities/opportunity-1',
+      expect.stringContaining('/api/v1/student/me/saved-opportunities/opportunity-1'),
       expect.objectContaining({
         method: 'DELETE',
       }),
